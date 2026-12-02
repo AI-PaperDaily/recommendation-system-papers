@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniPreRank: Progressive Computation Reuse for Pre-Ranking as a Step towards Unified Ranking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">OmniPreRank: Progressive Computation Reuse for Pre-Ranking as a Step towards Unified Ranking</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-02</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>阿里 OmniPreRank：跨预排筛选复用模型计算，线上广告 RPM +2.14%</h1>
+<h2>一、引言</h2>
+<p>在工业广告推荐中，预排位于召回和精排之间：它要从数以万计的候选广告中选出少量结果，交给更复杂的精排模型。候选越多，每个广告增加一层计算或一项特征处理，都会放大全链路的资源开销。</p>
+<p>传统做法通常让不同阶段的模型各自从输入开始计算。即使某个候选已经通过前一轮筛选，后续模型也未必能利用此前算出的表示。而直接用一个模型替换整个排序链路，又需要同时改造出价、业务规则和服务系统。</p>
+<p>OmniPreRank 选择从预排内部入手：保留筛选和出价的决策位置，让同一个模型先浅层处理全部候选，再对筛选出的候选接着计算。这样既不要求立即替换精排，也能检验跨筛选复用计算是否可行。</p>
+<h2>二、核心方法</h2>
+<p>OmniPreRank 接收召回得到的广告及其用户、广告和上下文特征，最终向精排输出候选集合。它把预排拆成两轮：第一轮给全部候选打分并筛选，第二轮从保留下来的中间状态继续计算，再次出价和筛选。线上漏斗为 <strong>16,000 → 2,000 → 400</strong>。</p>
+<h3>两轮排序如何共享计算</h3>
+<p>两轮筛选都依赖广告的预估价值和出价。模型同时预测排序信号 pLTR、点击后的购买概率 pCVR，以及购买后的预期交易金额 pAMT。预估交易价值 pGMV 由后两者相乘；原有出价策略根据 pGMV 和广告主等参数生成出价，再与 pLTR 相乘得到排序用的 ECPM：</p>
+$$
+\mathrm{pGMV}_{i}=\mathrm{pCVR}_{i}\mathrm{pAMT}_{i},\quad
+b_i=\mathcal{B}(\mathrm{pGMV}_i;\boldsymbol z_i),\quad
+s_i^{\mathrm{ECPM}}=\mathrm{pLTR}_i b_i.
+$$
+
+<p>这意味着每个预测深度都要同时提供排序信号和交易价值，才能完成该轮出价与筛选。</p>
+<p>模型骨干是一个多任务 Transformer。用户、广告和上下文等非行为特征被转换为 token，用户行为序列也被转换为 token；其中既有候选共享的用户行为，也有针对候选从长期行为中检索出的序列。每层通过轻量交叉注意力，让非行为 token 读取行为信息，并随深度逐步截短行为序列。</p>
+<p>线上配置中，<strong>浅层</strong>执行第一层，并通过浅层预测头给全部候选打分。引擎汇总各批次结果，结合出价和业务规则选出 2,000 个候选。<strong>深层</strong>不重新读取这些候选的特征，而是取回第一层的状态，执行剩余三层；深层预测头更新排序信号和交易价值，系统重新出价，选出前 400 个候选。</p>
+<p>设候选 $i$ 的浅层状态为 $\boldsymbol H_i^{(N)}$，后续各层的组合为 $\mathcal F_{\mathrm{post}}$，深层计算为：</p>
+$$
+\boldsymbol H_i^{(L)}=\mathcal F_{\mathrm{post}}\!\left(\boldsymbol H_i^{(N)}\right),
+\qquad i\in\mathcal C_q^{(1)}.
+$$
+
+<p>这里 $\mathcal C_q^{(1)}$ 是第一轮保留的集合；第二轮只计算这些候选尚未执行的网络层。</p>
+<p>缓存需要保留后续层所需的行为和非行为状态，而不只是浅层预测头使用的汇总向量。由于候选之间的前向计算相互独立，在相同算子和精度设置下，保留候选续算得到的结果与完整前向计算一致；但第一轮被筛掉的候选无法在第二轮找回。</p>
+<h3>两个深度怎样共同学习</h3>
+<p>浅层既要产生可用于筛选的预测，又要为深层提供有用的表示。训练时，每个样本都会跑完整骨干，浅层和深层各有独立预测头，并在各自深度接受监督；候选筛选只发生在推理阶段。</p>
+<p>训练数据来自精排日志。排序任务借鉴 COPR 的对齐方式：按精排 ECPM 顺序构造候选对 $(i,j)$，其中 $i$ 排在 $j$ 之前；再用预排的 pLTR 与日志中记录的预排出价构造损失：</p>
+$$
+\mathcal L_{\mathrm{LTR}}
+=\sum_{(i,j)\in\mathcal P}
+\log\!\left[1+\exp\!\left(-\left(
+\frac{\mathrm{pLTR}_i b_i}{\mathrm{pLTR}_j b_j}-1
+\right)\right)\right]+R.
+$$
+
+<p>该目标鼓励预排分数保持精排的候选顺序，$R$ 是松弛因子的正则项；这里的出价来自日志，因此排序损失不依赖模型预测的 pGMV。</p>
+<p>交易价值分支则学习精排模型给出的 pCVR 和 pAMT。为比较不同尺度的数值，CVR 使用 logit 变换，金额使用 $\log(1+x)$，然后计算均方误差：</p>
+$$
+\mathcal L_{\mathrm V}
+=\sum_{k\in\{\mathrm{CVR},\mathrm{AMT}\}}
+\frac{1}{|\mathcal I|}\sum_{i\in\mathcal I}
+\left[g_k(\widehat y_{i,k})-g_k(\widetilde y_{i,k}^{\mathrm F})\right]^2.
+$$
+
+<p>其中 $\widehat y$ 是当前深度的预测，$\widetilde y^{\mathrm F}$ 是精排目标；这个损失让预排的价值预测向精排预测靠近。</p>
+<p>浅层和深层的排序、价值损失按固定权重合并：</p>
+$$
+\mathcal L=\sum_{a\in\{\mathrm S,\mathrm D\}}
+\left(\lambda_a^{\mathrm{LTR}}\mathcal L_{\mathrm{LTR}}^a+
+\lambda_a^{\mathrm V}\mathcal L_{\mathrm V}^a\right).
+$$
+
+<p>因此，浅层参数同时受到自身预测误差和深层误差的监督。需要注意，训练样本来自进入精排的候选，而线上浅层面对的是更宽的召回候选分布。</p>
+<h3>怎样跨请求续算并完成出价</h3>
+<p>两轮计算之间不是模型内部的一次简单截断：引擎要先汇总不同服务批次的结果、执行规则，再发起新的深层请求。要真正复用计算，系统必须让第二次请求找到第一次产生的状态。</p>
+<p>第一轮中，引擎把候选拆成多个批次，预测服务执行浅层后，将所有候选的中间状态缓存在对应 GPU 显存中，并返回分数、缓存标识和位置。筛选完成后，引擎按原批次和候选索引组织第二次请求，路由回持有状态的 GPU。深层读取被选中的状态，跳过特征读取、Embedding 查询、token 化和已执行的网络层。</p>
+<p>出价也被移到与预测服务同数据中心的 GPU 服务中。预测服务直接交换 pGMV 和出价并计算 ECPM，引擎仍负责跨批次汇总与筛选；出价策略本身不变。</p>
+<p>缓存也有成本。每个候选的状态约占 <strong>24 KB</strong>，缓存设置容量上限和过期时间。若写入失败、状态过期或深层请求超时，受影响批次使用浅层分数参与最终选择；这些分数会与其他批次的深层分数直接混排，没有跨深度校准。</p>
+<h2>三、实验</h2>
+<p>实验使用电商广告系统的精排日志，包含 15 天内超过 10 亿个请求：前 14 天训练，最后一天评估。离线候选选择实验还重放完整预排候选池，每个请求最多 16,000 个广告。</p>
+<p>首先看第一轮是否过早淘汰优质候选。以完整候选池上深层选出的前 400 个广告为参照，浅层保留 2,000 个时，平均保留了其中 <strong>98.98%</strong>。以生产日志中精排胜出的前 10 个广告为参照，两轮分别保留 2,000 和 400 个时，平均命中率为 <strong>98.27%</strong>。这说明所选漏斗在离线重放中保留了大部分参考候选，但两项指标的参照集合并不相同。</p>
+<p>再看续算带来的服务收益。在相同硬件和负载测试条件下，每 GPU 的完整批次吞吐量从双轮重新计算的 <strong>1,200 QPS</strong> 提高到 <strong>1,950 QPS</strong>，P99 延迟从 63 ms 降至 45 ms。完整候选都执行深层模型时，吞吐量为 800 QPS。节省主要来自减少深层候选数，状态复用则避免了保留候选重复执行输入准备和浅层计算。</p>
+<p>线上 A/B 测试持续 7 天，每组使用 10% 流量。相对原生产系统，OmniPreRank 的每千次展示收入（RPM）提升 <strong>2.14%</strong>，广告投入产出比提升 1.09%，点击率提升 1.34%，P99 为 45 ms；这一 RPM 增益达到全候选深层打分增益的 <strong>91.1%</strong>。在相同总请求负载下，与原先分别服务排序和交易价值模型的完整预测集群相比，OmniPreRank 所需预测机器数减少 36.7%。</p>
+<p><strong>论文标题</strong>：OmniPreRank: Progressive Computation Reuse for Pre-Ranking as a Step towards Unified Ranking</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2611.40289.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-11-30_OmniPreRank-Progressive-Computation-Reuse-for-Pre-Ranking-as-a-Step-towards-Unified-Ranking.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-11-30_OmniPreRank-Progressive-Computation-Reuse-for-Pre-Ranking-as-a-Step-towards-Unified-Ranking.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
