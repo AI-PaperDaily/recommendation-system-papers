@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semantic IDs Are Interfaces: Stability-Constrained Evolution for Continual Generative Recommendation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">Semantic IDs Are Interfaces: Stability-Constrained Evolution for Continual Generative Recommendation</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-03</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>英属哥伦比亚大学 SCOPE：约束语义ID迁移，Tools支持度加权变更率下降82.7%</h1>
+<h2>一、引言</h2>
+<p>生成式推荐将商品表示为一串离散的<strong>语义ID</strong>，再根据用户历史，自回归地生成下一件可能感兴趣的商品。随着商品和交互不断变化，语义ID也需要更新：新商品要分配编码，老商品的协同语义变化后也可能获得新编码。</p>
+<p>但老商品换编码，不只是修改一张映射表。它还会改变用户历史中的输入、模型学习过的目标token，以及生成结果到商品的映射。热门商品的编码一旦迁移，受影响的历史位置可能尤其多；若推荐模型没有同步适应，新编码还可能破坏已有的token表示对齐。</p>
+<p>SCOPE研究的正是这个持续更新问题：不阻止编码器发现新的商品语义，而是在候选编码产生后，选择哪些老商品值得迁移，在推荐收益和接口稳定性之间取得平衡。</p>
+<h2>二、核心方法</h2>
+<p>SCOPE接收上一周期已部署的编码、新周期的候选编码和历史交互统计，输出一份混合编码表。新商品没有需要保留的旧接口，直接使用候选编码；老商品则先估计迁移收益，再在变更预算内选择。随后，推荐模型使用选定的编码表训练或微调。</p>
+<p><img alt="图1：SCOPE将候选语义ID生成与受稳定性约束的部署决策分开" src="https://arxiv.org/html/2612.01572v1/fig_scope_overview.svg" /></p>
+<h3>从“改了多少商品”到“影响多少历史”</h3>
+<p>对老商品$i$，设旧编码为$c_i^t$，候选编码为$\tilde c_i^{t+1}$，二元变量$x_i$决定是否迁移：</p>
+$$
+c_i^{t+1}(x_i)=
+\begin{cases}
+\tilde c_i^{t+1}, & x_i=1,\\
+c_i^t, & x_i=0.
+\end{cases}
+$$
+
+<p>这个选择使最终编码表同时包含保留的旧编码和被接受的新编码。</p>
+<p>仅统计编码改变的商品比例，无法区分冷门商品和热门商品。SCOPE因此引入<strong>支持度加权变更率</strong>：按商品在历史训练交互中的频率$p_i$，衡量迁移覆盖了多少历史曝光。</p>
+$$
+C_{\mathrm{sup}}(\mathbf{x})
+=\sum_{i\in\mathcal I_{\mathrm{old}}}
+p_i x_i\mathbf{1}[c_i^t\neq\tilde c_i^{t+1}].
+$$
+
+<p>该值越高，意味着迁移涉及的历史交互占比越大。</p>
+<p>另一个约束专门保护头部商品：每次更新都根据截至上一周期的累计训练交互，重新选出频率最高的5%老商品，限制其中发生迁移的比例。验证和测试交互不参与这些统计。</p>
+<p>迁移选择于是成为一个带约束的问题：在总迁移数不超过$B$、支持度加权变更率和头部商品变更率分别不超过阈值$\tau_s$、$\tau_h$的条件下，最大化所选商品的估计收益$u_i$。</p>
+$$
+\max_{\mathbf{x}\in\{0,1\}^{|\mathcal I_{\mathrm{old}}|}}
+\sum_i x_i u_i
+\quad\mathrm{s.t.}\quad
+\sum_i x_i\leq B,\;
+C_{\mathrm{sup}}(\mathbf{x})\leq\tau_s,\;
+C_{\mathrm{head}}(\mathbf{x})\leq\tau_h.
+$$
+
+<p>该目标不仅限制改动数量，也限制改动落在高频商品上的程度。</p>
+<h3>用排序表现估计迁移收益</h3>
+<p>有了成本约束，还需要判断哪些候选编码值得采用。轻量变体使用旧、新编码的归一化汉明距离衡量<strong>编码漂移</strong>，再扣除高支持度惩罚。它计算便宜，但编码变化大，并不代表推荐排序一定更好。</p>
+<p>主要变体<strong>SCOPE-rank</strong>直接观察排序变化。它把当前周期、迁移前的生成式推荐模型作为教师，固定模型参数；针对一个候选商品，在相同验证上下文中分别使用旧编码和候选编码，其他商品编码保持不变，比较该商品的排名。</p>
+<p>设$\mathcal V_i$为商品$i$作为目标或竞争候选出现的验证上下文集合，$r_i^{\mathrm{old}}$和$r_i^{\mathrm{new}}$分别为两种编码下的排名。排名先通过$\phi$转换为靠前位置权重更高的分数，再取平均变化：</p>
+$$
+\Delta r_i=
+\frac{1}{|\mathcal V_i|}
+\sum_{v\in\mathcal V_i}
+\left[\phi(r_i^{\mathrm{new}}(v))-\phi(r_i^{\mathrm{old}}(v))\right],
+\quad
+\phi(r)=\frac{1}{\log_2(1+r)}.
+$$
+
+<p>如果候选编码让商品在验证中更靠前，$\Delta r_i$通常为正，且顶部排名的改善更受重视。</p>
+<p>最终收益同时考虑排序变化、编码漂移和高频商品的迁移惩罚，其中$d$是归一化汉明距离，$\alpha$与$\lambda_s$控制后两项的权重：</p>
+$$
+u_i^{\mathrm{rank}}
+=\Delta r_i+\alpha d(c_i^t,\tilde c_i^{t+1})
+-\lambda_s\log(1+p_i).
+$$
+
+<p>该分数让迁移既能响应语义变化，又不只凭编码变化幅度作决定。</p>
+<p>为控制计算量，教师排名只在验证候选短名单上计算，候选包括真实目标、采样负例和当前模型的高分商品。这是<strong>固定参数的局部估计</strong>，不是为每个候选编码重新训练模型所得的真实收益。</p>
+<h3>在约束内生成新编码表</h3>
+<p>SCOPE将发生编码变化的候选商品按$u_i/(p_i+\epsilon)$排序，依次跳过收益非正的商品；只有加入后仍满足数量、支持度和头部约束，才接受迁移。这个贪心过程易于审计，但不保证得到全局最优解。</p>
+<p>选定编码表后，推荐模型才进行统一更新。教师评分和选择发生在周期更新阶段，不进入最终在线推理；验证数据用于选择迁移及超参数，测试标签不参与选择。</p>
+<p>稳定性还需要在序列上检查。<strong>序列扰动率</strong>统计每条评估历史中有多少商品位置因迁移而改变编码，重复出现的商品也重复计数。论文的理论分析表明：在单次替换对后续损失的影响范围和幅度有界、历史支持度接近评估序列曝光分布等条件下，支持度加权变更率可以约束接口变化带来的平均损失扰动。</p>
+<h2>三、实验</h2>
+<p>实验使用Amazon的Beauty、Tools和Toys数据集，以时间顺序将前60%交互用于预训练，其余分成四个更新周期。各方法共享TIGER生成式召回骨干，评估下一商品预测。<strong>H@10</strong>衡量目标是否进入前10，<strong>N@10</strong>还考虑目标在前10中的位置。</p>
+<p>首先验证迁移选择能否同时改善排序和稳定性。与直接部署漂移感知编码器全部候选的DACT相比，SCOPE-rank在三个数据集、四个周期共12组比较中，H@10和N@10均更高，平均相对提升分别为4.33%和5.74%。只微调编码器、不同步适应推荐模型的基线表现较差，也说明编码更新需要与下游模型协调。</p>
+<p><img alt="图2：不同迁移策略的准确率与稳定性对比" src="https://arxiv.org/html/2612.01572v1/fig_tradeoff_summary.svg" /></p>
+<p>Tools第1周期的对照更能看清选择策略的作用：</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th style="text-align: right;">H@10</th>
+<th style="text-align: right;">N@10</th>
+<th style="text-align: right;">支持度加权变更率</th>
+<th style="text-align: right;">序列扰动率</th>
+<th style="text-align: right;">头部变更率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DACT，全量迁移</td>
+<td style="text-align: right;">0.0414</td>
+<td style="text-align: right;">0.0201</td>
+<td style="text-align: right;">28.6%</td>
+<td style="text-align: right;">25.3%</td>
+<td style="text-align: right;">29.6%</td>
+</tr>
+<tr>
+<td>随机预算迁移</td>
+<td style="text-align: right;">0.0393</td>
+<td style="text-align: right;">0.0191</td>
+<td style="text-align: right;">24.0%</td>
+<td style="text-align: right;">21.5%</td>
+<td style="text-align: right;">20.7%</td>
+</tr>
+<tr>
+<td>优先迁移低支持度商品</td>
+<td style="text-align: right;">0.0418</td>
+<td style="text-align: right;">0.0205</td>
+<td style="text-align: right;">4.0%</td>
+<td style="text-align: right;">10.6%</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>SCOPE-rank</td>
+<td style="text-align: right;">0.0428</td>
+<td style="text-align: right;">0.0212</td>
+<td style="text-align: right;">约5.0%</td>
+<td style="text-align: right;">10.8%</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>随机减少迁移反而损失排序；只保护高频商品虽然更稳定，却没有达到SCOPE-rank的排序表现。相对全量迁移，SCOPE-rank在该周期将支持度加权变更率降低82.7%，序列扰动率降低57.2%。</p>
+<p>接着看收益和约束各自的作用。消融实验显示，去掉排序收益后，选择会更保守，但三个数据集上的N@10均低于完整方法；去掉支持度成本后，变更率明显上升。以Tools为例，后者支持度加权变更率为21.0%，完整方法约为5.0%。</p>
+<p><img alt="图3：收益估计与稳定性约束的组件对比" src="https://arxiv.org/html/2612.01572v1/fig_ablation_tradeoff.svg" /></p>
+<p>排名评分也需要额外离线计算。Tools第1周期的诊断中，贪心选择相对离散化动态规划上界的估计效用差距为0.6%；这是该候选集合上的结果，而非贪心算法的一般最优性保证。</p>
+<p>最后，预算敏感性实验检验稳定性与适应能力的取舍。预算太小可能拒绝有用迁移，预算增大则会带来更多接口变化，而排序收益未必同比增加。</p>
+<p><img alt="图4：Tools第1周期的迁移预算敏感性" src="https://arxiv.org/html/2612.01572v1/fig_sensitivity_budget.svg" /></p>
+<p>在该实验测试的设置中，15%预算取得较好的准确率与稳定性折中。论文报告的是离线持续更新实验，未报告线上A/B测试结果。</p>
+<p><strong>论文标题</strong>：Semantic IDs Are Interfaces: Stability-Constrained Evolution for Continual Generative Recommendation</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.01572.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-01_Semantic-IDs-Are-Interfaces-Stability-Constrained-Evolution-for-Continual-Generative-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-01_Semantic-IDs-Are-Interfaces-Stability-Constrained-Evolution-for-Continual-Generative-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
