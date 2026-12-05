@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CURE: Coupled User-Grouped Reinforcement Learning for Cross-Domain Recommendation with Non-Overlapping Users</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">CURE: Coupled User-Grouped Reinforcement Learning for Cross-Domain Recommendation with Non-Overlapping Users</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-05</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>SK电讯CURE：耦合同域与跨域奖励，跨服务推荐点击率+56%</h1>
+<h2>一、引言</h2>
+<p>多业务平台希望根据用户在一个服务中的行为，推荐另一个服务的商品。例如，用户经常购买时尚商品，平台可能希望向其推荐服饰类商品。这类<strong>跨域推荐</strong>能够服务交叉销售，但训练数据往往不完整：用户可能只在一个领域有丰富历史，跨服务数据共享也可能受到限制。</p>
+<p>不少跨域方法依赖同时出现在两个领域的用户，将他们作为迁移偏好的桥梁。当目标领域缺少这批用户的真实行为时，模型既缺少训练标签，也难以直接判断推荐是否正确。</p>
+<p><img alt="图1：Amazon各领域之间的用户重叠比例" src="https://arxiv.org/html/2612.04785v1/domain_overlap_heatmap_2.png" /></p>
+<p>CURE针对这一问题，先用大模型离线生成跨域伪标签，再把它与同一用户可靠的同域行为放在一起训练。最终得到的小模型只需读取来源领域历史和目标领域候选集，即可输出推荐商品及理由。</p>
+<h2>二、核心方法</h2>
+<p>CURE的输入是用户在来源领域的历史，以及某个领域的候选商品；输出是一个推荐商品和自然语言理由。训练的关键在于：<strong>跨域商品没有真实标签时，先构造可用的监督信号，再控制这类信号对模型更新的影响</strong>。</p>
+<h3>从同域历史构造跨域样本</h3>
+<p>初始数据由用户历史和随后发生的同域真实交互组成。对于同域训练样本，商品标签已经存在，大模型只需生成推荐理由；对于跨域样本，系统还要从目标领域选出一个合理商品，作为伪标签。</p>
+<p><img alt="图2：ASP离线生成同域与跨域监督数据的流程" src="https://arxiv.org/html/2612.04785v1/agentc_asp1.png" /></p>
+<p>这一过程由<strong>智能体合成数据流水线 ASP</strong>完成。生成模块读取用户历史：同域情况下，它为真实商品生成理由；跨域情况下，它先调用检索工具获取语义相关的目标领域候选，再选择商品并生成理由。</p>
+<p>生成结果随后经过两道检查。评分模型按相关性和合理性给出1至7分，低于4分的样本返回重做；元裁判再综合商品、理由和评分判断样本是否有效，无效样本同样需要重新生成。元裁判与人工多数投票标签的一致率为75.0%，说明筛选有参考价值，但不能把伪标签当成真实用户行为。</p>
+<p>ASP包含多个大模型、检索和反复生成，成本不适合直接用于每次线上请求。因此，它只在离线阶段构造训练数据；线上使用的是经过训练的较小模型。</p>
+<h3>让同一用户的两类奖励参与训练</h3>
+<p>训练模型时，目标不只是模仿推荐理由，还要让输出尽可能选中目标商品。CURE先用同域真实交互及其生成理由进行<strong>监督微调</strong>，再用同域和跨域样本开展强化学习。</p>
+<p>对于同一个用户，系统构造两个提示：用户历史相同，一个提供同域候选集，另一个提供跨域候选集。模型分别对两个提示采样多个“商品＋理由”输出，随后把所有输出放进同一个用户组。</p>
+<p><img alt="图3：CURE将同一用户的同域和跨域输出放入同一组训练" src="https://arxiv.org/html/2612.04785v1/model_arch_v6_7.png" /></p>
+<p>每个输出有两项二值奖励：商品是否与标签完全匹配，以及商品和理由是否符合规定格式。同域标签是真实的下一次交互，跨域标签则来自ASP；格式奖励只检查结构，并不直接验证理由是否合理。</p>
+<p>由于两类标签可靠性不同，CURE先用同一用户组内的同域奖励统计量校准跨域奖励。设两类奖励的均值和标准差分别为$(\mu^{\mathrm{in}},\sigma^{\mathrm{in}})$和$(\mu^{\mathrm{cr}},\sigma^{\mathrm{cr}})$，则跨域奖励的变换为：</p>
+$$
+a=\frac{\sigma^{\mathrm{in}}}{\sigma^{\mathrm{cr}}+\epsilon},\quad
+b=\mu^{\mathrm{in}}-a\mu^{\mathrm{cr}},\quad
+\hat{\rho}^{\mathrm{cr}}=a\rho^{\mathrm{cr}}+b.
+$$
+
+<p>这一步将跨域奖励的尺度向同域奖励对齐，同域奖励保持不变；$\epsilon$用于避免除零。</p>
+<p>接着，系统把两类校准后奖励合在一起，计算每个输出在用户组内的<strong>相对优势</strong>：</p>
+$$
+A_{u,j}=\frac{\hat{\rho}_{u,j}-\operatorname{mean}(\hat{\boldsymbol{\rho}}_u)}
+{\operatorname{std}(\hat{\boldsymbol{\rho}}_u)+\varepsilon}.
+$$
+
+<p>该值表示一次输出的奖励高于还是低于同组平均水平，并决定它在策略更新中受到强化还是抑制。</p>
+<p>CURE基于组相对策略优化（GRPO）训练；忽略裁剪等辅助项后，论文给出的目标是：</p>
+$$
+\mathcal{J}_{\mathrm{coupled\ GRPO}}(\theta)
+=\frac{1}{|O_u|}\sum_{o_j\in O_u}
+\frac{\pi_\theta(o_{u,j}\mid q_u^{T(o_{u,j})})}
+{\pi_{\theta_{\mathrm{old}}}(o_{u,j}\mid q_u^{T(o_{u,j})})}
+A_{u,j}^{T(o_{u,j})}.
+$$
+
+<p>其中$O_u$是用户的两类输出集合，$T$区分同域或跨域提示；目标通过相对优势调整新策略生成各输出的概率。</p>
+<h3>如何理解耦合与稳定性</h3>
+<p>联合标准化的设计意图，是让跨域更新参照可靠的同域信号。论文用简化噪声模型分析了其中一部分作用：假设跨域奖励的噪声独立且均值为零，同域奖励没有该噪声，跨域输出数为$n_{\mathrm{cr}}$、组内总输出数为$N$，则联合均值中的噪声方差满足：</p>
+$$
+\operatorname{Var}(b_u^{\mathrm{cpl}})
+=\left(\frac{n_{\mathrm{cr}}}{N}\right)^2
+\operatorname{Var}(b_u^{\mathrm{unc}}).
+$$
+
+<p>这表示同样的跨域噪声被分摊到更大的组后，<strong>均值偏移</strong>的方差减小；它分析的是更新扰动的一部分，并非证明所有伪标签错误都会被纠正。</p>
+<p>这个结论还需结合校准步骤理解：理论推导没有显式纳入自适应校准。当每域采样数相同、两域方差非零且忽略$\epsilon$时，逐组校准后再联合标准化，与分别标准化两域奖励等价；若同域奖励方差为零，跨域奖励也会被压成常数。因此，简化证明不能直接视为对完整校准流程稳定性的保证。</p>
+<h2>三、实验</h2>
+<p>离线实验使用Amazon多个商品领域及MovieLens。跨域测试中，模型只看到用户的来源领域历史，目标是从另一领域的候选集中找出留出的真实交互；这依赖公开数据中少量跨域用户，因此不能视为训练时已获得目标领域标签。<strong>HR@1</strong>衡量真实商品排在首位的比例，<strong>HR@5</strong>衡量其进入前五的比例。</p>
+<p>在Fashion→Clothing任务上，CURE的HR@1为9.83%，高于表中ALCDR的7.80%；但HR@5为22.12%，低于ALCDR的25.00%。结果支持其在多个设置下具有竞争力，而不是所有指标都领先。</p>
+<p>消融实验检验伪标签如何参与训练。Fashion→Clothing的HR@1中，直接混合两类样本但不分组、不校准为6.73%；按用户分组后为7.37%；再加入校准后为9.83%。图5展示了相应的同域消融结果，用来观察跨域训练是否损害原有推荐能力。</p>
+<p><img alt="图5：不同训练变体在同域推荐上的消融比较" src="https://arxiv.org/html/2612.04785v1/ablation_study_two_domains.svg" /></p>
+<p>稳定性实验以原始ASP奖励为参考，向跨域奖励注入高斯噪声；联合统计下的用户均值偏移更小。由于真实跨域理想奖励不可观测，这一受控实验验证的是注入噪声下的表现，而不是所有真实伪标签误差。</p>
+<p><img alt="图4：注入高斯噪声后，不同归一化方式的用户均值偏移分布" src="https://arxiv.org/html/2612.04785v1/theory_experiments.svg" /></p>
+<p>线上A/B测试面向真实跨服务非重叠用户，按用户稳定分流。CURE的点击率为14.07%，生产ML基线为9.04%，对应约<strong>56%的相对提升</strong>；与普通GRPO模型的12.88%相比，相对提升9.24%，该比较的单侧双比例检验结果为$p<0.001$。</p>
+<p><strong>论文标题</strong>：CURE: Coupled User-Grouped Reinforcement Learning for Cross-Domain Recommendation with Non-Overlapping Users</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.04785.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-03_CURE-Coupled-User-Grouped-Reinforcement-Learning-for-Cross-Domain-Recommendation-with-Non-Overlappin.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-03_CURE-Coupled-User-Grouped-Reinforcement-Learning-for-Cross-Domain-Recommendation-with-Non-Overlappin.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
