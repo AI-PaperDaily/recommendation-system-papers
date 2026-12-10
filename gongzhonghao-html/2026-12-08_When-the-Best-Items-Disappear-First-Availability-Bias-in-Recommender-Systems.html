@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>When the Best Items Disappear First: Availability Bias in Recommender Systems</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">When the Best Items Disappear First: Availability Bias in Recommender Systems</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-10</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>田纳西大学 Active-Set Estimator：训练和评估只比较可用物品，众筹离线选模避免14%准确率损失</h1>
+<h2>一、引言</h2>
+<p>招聘、租房和众筹平台有一个共同特点：用户选择的物品可能因此退出市场。职位招满后不再接受申请，众筹项目达到目标后也会关闭。后来的用户无法选择这些物品，但推荐系统训练时常从整个物品目录抽取负样本，可能把它们当成用户看到后没有选择的候选。</p>
+<p>这会让模型低估吸引力强、却关闭得早的物品。离线评估也有同样的问题：如果把已关闭项目放进候选组，模型将它排在用户实际选择的项目之前，就会被计为排名错误。</p>
+<p><strong>Active-Set Estimator</strong> 的做法是，根据物品的上架和关闭记录，还原每次交互发生时的可用物品集合，让训练、评估和模型选择都只比较当时可选的物品。研究重点不是替换推荐模型，而是修正模型用来学习和接受检验的候选范围。</p>
+<h2>二、核心方法</h2>
+<p>方法接收用户交互日志和物品生命周期记录，先为每次交互重建当时的可用集合，再从集合中抽取负样本训练模型；验证和测试时，也用同样的规则构造候选组。最终输出的仍是用户—物品评分模型，只是它学习和比较的对象发生了变化。</p>
+<h3>为什么关闭物品会扭曲偏好</h3>
+<p>在研究采用的选择模型中，用户从当时可用的物品中选择一个；物品效用越高，被选中的概率越大。但如果训练时把已关闭物品放进候选集，模型会把它“没有被选择”解释成一次负反馈。</p>
+<p>理论分析给出了这种误差的形式。对两个物品 $j$、$k$，朴素估计在数据量趋于无限时的效用差为：</p>
+$$
+\hat v_j-\hat v_k\;\longrightarrow\;(v_j^0-v_k^0)+(b_j-b_k),
+\qquad b_j=\log(f_j/m_j)
+$$
+
+<p>其中，$v^0$ 是真实效用，$f_j$ 是物品在交互发生时处于开放状态的长期比例，$m_j$ 则衡量它开放期间面临的竞争强度。这个式子说明，模型学到的不只是吸引力之差，还混入了物品间的可用性差异；当后者足够大时，排名甚至会反转。</p>
+<p>在众筹这类<strong>需求消耗供给</strong>的平台上，受欢迎的项目可能较早筹满并关闭，因此尤其容易被错误地当作负样本。偏差还会传给新物品：如果模型把“筹款进度高”与大量负样本联系起来，新上线或仍开放的相似项目也可能被低估。</p>
+<h3>重建可用集合，并用于训练</h3>
+<p>一个项目的可用区间从上架开始，到最早触发的关闭规则为止。例如，众筹项目可能因筹满而关闭，也可能到期关闭。对每条交互，系统按其时间查找已上架且尚未关闭的物品，得到该交互的<strong>活跃集合</strong>；正样本是用户实际选择的物品，负样本则从同一集合中的其他物品均匀抽取。</p>
+<p>模型仍学习让正样本得分高于负样本。设 $s(u,j)$ 是用户 $u$ 与物品 $j$ 的模型分数，$D_n$ 是第 $n$ 条交互的负样本集合，$c_n$ 是被选物品，$\tau$ 是温度参数，训练损失为：</p>
+$$
+\mathcal{L}=-\sum_n\log
+\frac{\exp\!\big(s(u_n,c_n)/\tau\big)}
+{\exp\!\big(s(u_n,c_n)/\tau\big)+\sum_{j\in D_n}\exp\!\big(s(u_n,j)/\tau\big)}
+$$
+
+<p>这个目标提高被选物品相对负样本的得分，关键变化是 $D_n$ 只能来自交互时仍开放的物品。</p>
+<p>在用户选择服从设定的条件 Logit 模型、共同开放的物品能够直接或间接连通等条件下，即使关闭时间由过去的用户选择决定，活跃集合估计也能随着数据增加恢复真实效用；从活跃集合均匀采样负例也有相应保证。这不是对任意推荐模型都无条件成立的结论。</p>
+<p>活跃集合也不等于用户实际看到的曝光集合：它解决的是“当时不能选”，不自动解决“当时能选但用户没有看到”。</p>
+<h3>评估和选模也要使用同一范围</h3>
+<p>只修正训练还不够。离线评估通常把一个被选物品与若干候选排序；如果候选中含有关闭物品，指标就会受到模型如何评价这些物品的影响。</p>
+<p>设评估抽取 $M$ 个负例，$\kappa_n$ 是目录中当时不可用物品的比例，$P_n^{\mathrm C}$ 和 $P_n^{\mathrm A}$ 分别是关闭物品、开放竞争物品中得分超过被选物品的比例，则两种候选范围下的期望排名之差为：</p>
+$$
+\mathbb E[r^{\mathrm{naive}}]-\mathbb E[r^{\mathrm{active}}]
+=M\kappa_n\big(P_n^{\mathrm C}-P_n^{\mathrm A}\big)
+$$
+
+<p>这表明，评估偏差既取决于不可用物品占多少，也取决于模型把它们排得多高；这里的不可用物品还包括当时尚未上架的物品。</p>
+<p>因此，验证集的早停、超参数搜索和最终选模也要使用活跃集合。否则，一个真实排序能力更强、但也给关闭项目打高分的模型，可能在全目录评估中被错误淘汰。</p>
+<h2>三、实验</h2>
+<p>研究先用真实效用已知的模拟检验估计结果。模拟包含30个物品，并分别设置“受欢迎物品达到容量后关闭”“随机关闭”和“不受欢迎物品先退出”三种规则。</p>
+<p><img alt="图2：三种关闭规则下的效用估计" src="https://arxiv.org/html/2612.13427v1/sim_prop1.svg" /></p>
+<p>图2中，需求导致热门物品先关闭时，朴素估计明显压平了效用差异：五个随机种子下，435对物品中位数有84对排名反转；活跃集合估计在三种规则下均恢复了真实效用。</p>
+<p>真实数据实验覆盖教育众筹平台 DonorsChoose、二手交易平台 Mercari 和竞价平台 Swoopo。DonorsChoose 包含约396万次选择和111万个项目；Swoopo 的每次出价会延长倒计时，与热门物品卖出后关闭的机制相反。</p>
+<p><img alt="图3：三个平台的需求与物品开放时间" src="https://arxiv.org/html/2612.13427v1/demand_selection.svg" /></p>
+<p>图3显示，DonorsChoose 中获得更多捐赠的项目通常更早关闭；Swoopo 中获得更多出价的拍卖则开放更久。这为两个平台可能出现不同方向的评估偏差提供了背景。</p>
+<p>为了分开训练与评估的影响，实验将两个阶段的候选来源分别设为活跃集合或全目录，组成四组对照。主要指标 <strong>NDCG@10</strong> 衡量被选物品在候选组中的排名，并对更靠前的位置给予更高权重；DonorsChoose 的每组包含一个被选项目和99个负例。</p>
+<p>在不使用状态特征时，全目录评估使 DonorsChoose 上学习型模型的 NDCG 相对下降1%至6%；Mercari 的同类变化约为1%，其目录中约85%的物品在选择时仍开放。Swoopo 上，三个不依赖累计出价状态的学习型模型反而被高估11%至17%，但使用竞价历史的模型并不都遵循这一方向。</p>
+<p>状态特征使问题更突出。DonorsChoose 的 LightGBM 使用筹款进度等状态特征时，在正确协议下 NDCG@10 为 <strong>0.799</strong>，不使用时为 <strong>0.689</strong>；若只把评估候选改为全目录，前者报告为 <strong>0.448</strong>，后者为 <strong>0.676</strong>。仅依据这组错误评估，平台会去掉状态特征，选出的模型在活跃集合上的准确率相对损失约14%。</p>
+<p>同一对 LightGBM 模型的离线金额指标也发生变化：以前十名命中情况按捐赠金额加权计算，使用状态特征时捕获比例为91%，去掉后为83%，相对减少约9%。这是一项历史日志上的离线比较，并非线上捐赠收入的因果增量。</p>
+<p><strong>论文标题</strong>：When the Best Items Disappear First: Availability Bias in Recommender Systems</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.13427.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-08_When-the-Best-Items-Disappear-First-Availability-Bias-in-Recommender-Systems.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-08_When-the-Best-Items-Disappear-First-Availability-Bias-in-Recommender-Systems.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
