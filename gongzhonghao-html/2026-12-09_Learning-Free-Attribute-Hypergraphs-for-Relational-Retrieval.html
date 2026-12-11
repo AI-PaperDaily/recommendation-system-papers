@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learning-Free Attribute Hypergraphs for Relational Retrieval</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">Learning-Free Attribute Hypergraphs for Relational Retrieval</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-11</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>庆应大学：用属性超图实现免训练检索，Goodbooks的Recall@20比LightGCN高4.5pp</h1>
+<h2>一、引言</h2>
+<p>在专利检索和推荐中，相关性往往藏在实体之间的关系里：相似专利可能共享分类号和申请人，两本书也可能被同一批读者喜欢。图神经网络通常通过历史引用或用户交互学习这些关系，再用模型生成表示、检索候选。</p>
+<p>这种做法需要训练数据；当物品或属性变化时，模型也可能需要重新训练。如果现有关系已经足够明确，是否能直接利用它们排序？</p>
+<p>这项研究提出一种<strong>免训练属性超图</strong>：把物品作为节点，把共享属性值或交互记录变成超边，再用随机游走、一步转移或BM25排序。研究在专利、图书、地点和论文引用四类离线任务上比较这些方法与图神经网络，也分析了关系不足时的方法边界。</p>
+<h2>二、核心方法</h2>
+<p>方法输入物品的属性、历史关系，以及查询对应的源物品；输出排除已知物品后的候选排序。关键不是先学习物品向量，而是把不同来源的信息接到同一张超图中，直接计算候选与源物品之间的关系。</p>
+<h3>将共享属性和交互变成超边</h3>
+<p>普通边连接两个节点，<strong>超边</strong>可以连接多个节点。例如，一个申请人对应的超边包含其所有专利；一名读者对应的超边包含其读过的书。词语、分类号、作者和访问者都可以用同样方式表示，已有引用则建成连接两篇文献的超边。</p>
+<p>不同属性层通过共同的物品节点相连：从一篇专利出发，可以先沿分类号找到另一篇专利，再沿申请人关系继续探索。新增属性时，需要构造相应超边并更新索引，但不需要重新训练模型。</p>
+<p>高频属性会削弱这种邻近关系：通用词可能把几乎所有专利连在一起，使游走扩散到大量无关候选。因此方法按覆盖物品的比例裁剪过大的内容超边。专利数据中，阈值为3%时，仅删除0.8%的词语超边，却使词语与专利的关联次数从约1430万降到468万。</p>
+<p><img alt="图2：超边大小的长尾分布及裁剪阈值" src="https://arxiv.org/html/2612.15128v1/hyperedge_ccdf.svg" /></p>
+<h3>用加权游走连接候选</h3>
+<p>随机游走每走一步，先从当前物品选择一条相连超边，再从该超边的其他成员中选择下一个物品。设超边大小为$|e|$、物品度数为$d_u$，两阶段的权重及转移概率为：</p>
+$$
+\begin{aligned}
+w(e)&=(|e|-1)^{1-\alpha},\qquad
+w_e(u)=\gamma_e(u)d_u^{-\beta},\\
+P(v\to u)&=\sum_{e\ni v,u}
+\frac{w(e)}{\sum_{e'\ni v}w(e')}
+\cdot
+\frac{w_e(u)}{\sum_{x\in e\setminus\{v\}}w_e(x)},
+\quad u\ne v.
+\end{aligned}
+$$
+
+<p>这表示候选$u$的转移概率，是所有同时连接源物品$v$和$u$的超边所提供概率之和。</p>
+<p>其中，$\alpha$控制大超边的影响：取1时，各条相连超边被选中的概率相同；较小时，大超边更容易被选中。$\beta$控制是否压低高连接度物品的权重；$\gamma_e(u)$表示物品在特定超边中的权重，默认取1，也可以使用词语的TF-IDF值。</p>
+<p>游走还会以概率$c$停止并从源物品重启。多次游走后的长期访问分布满足：</p>
+$$
+\boldsymbol{\pi}_q=c\mathbf{s}_q+(1-c)\boldsymbol{\pi}_q\mathbf{P}.
+$$
+
+<p>这里$\mathbf{s}_q$是查询源物品上的均匀分布，$\pi_q(u)$反映游走访问候选$u$的长期比例；推荐任务可用用户的多个历史物品作为源。</p>
+<p>实际计算时，方法采样多条游走并按访问次数排序，排除源物品和已知关系。路径中经过的分类号、申请人或读者超边也可以作为结果解释，但这只是可检查的关联路径，不等同于因果解释。</p>
+<h3>同一张图上的两种简单排序</h3>
+<p>多步游走并非总有必要。<strong>一步转移</strong>直接计算从源物品走一步到达候选的精确概率；用户有多个历史物品时，对这些概率取平均：</p>
+$$
+s_{\text{1-step}}(u)=\frac{1}{|S_q|}\sum_{s\in S_q}P(s\to u).
+$$
+
+<p>它相当于根据共享读者等关系，对历史物品与候选的加权共现程度打分。</p>
+<p>另一种方式是把共享超边看成匹配词，用<strong>BM25</strong>累计得分。设候选长度$\ell_u$为其所属超边权重之和，$\bar{\ell}$为平均长度，则：</p>
+$$
+\begin{aligned}
+s_{\mathrm{BM25}}(u)
+&=\sum_{s\in S_q}\sum_{e\ni s,u}\mathrm{idf}(e)
+\frac{(k_1+1)\gamma_e(u)}
+{\gamma_e(u)+k_1(1-b+b\ell_u/\bar{\ell})},\\
+\mathrm{idf}(e)&=\log\left(\frac{n-|e|+0.5}{|e|+0.5}+1\right).
+\end{aligned}
+$$
+
+<p>这一分数奖励共享的属性，并按属性覆盖范围和候选长度调整权重；实验采用$k_1=1.2$、$b=0.75$。</p>
+<p>三种评分器都不拟合模型参数，但仍有超边层、裁剪阈值和游走权重等设置需要选择。推荐和论文引用实验使用独立验证查询调参；专利原型的配置则直接在基准上比较。</p>
+<h2>三、实验</h2>
+<p>实验使用<strong>Recall@K</strong>：对每个查询，计算前$K$个结果覆盖了多少隐藏相关物品，再对查询取平均。相关链接或交互不会作为该查询的目标直接提供给评分器。</p>
+<p>在16万余篇日本专利的现有技术检索中，使用与基准图神经网络相同的摘要词、F-term分类和引用层时，随机游走的Recall@50为32.4%，低于图神经网络的37.1%。加入申请人、代理人和IPC分类后，六组完整属性配置的平均Recall@50达到36.9%，最高为37.5%；在$K\leq100$范围内整体接近图神经网络，$K=150$和200时仍落后。</p>
+<p><img alt="图3：不同截断位置下的专利检索召回率" src="https://arxiv.org/html/2612.15128v1/recall_curves.svg" /></p>
+<p>这一对比不能单独证明评分器更强：图神经网络没有使用新增属性重新训练。专利基准还保留了其他专利指向查询专利的部分引用，这些信息未必在申请时可用；在另一组隐藏引用测试中，去除这类入链未观察到可测影响，但不能直接替代对原基准的验证。</p>
+<p>另一组500篇专利的隐藏引用测试用于比较评分器，不能与上述基准的绝对数值直接比较。在相同查询上，词语和F-term的BM25达到33.0% Recall@50，默认随机游走为18.1%。一步转移把$\alpha$从0.8降到0.2后达到28.3%：较平缓的权重让多个中等稀有属性也能共同贡献分数；但多步游走使用较小$\alpha$时更容易流入大超边，召回反而下降。</p>
+<p><img alt="图5：边大小权重对一步转移和随机游走的不同影响" src="https://arxiv.org/html/2612.15128v1/alpha_local.svg" /></p>
+<p>随机采样还会影响列表稳定性。专利图上同一配置换两个随机种子，前50个结果平均仅有约58%重合；相邻裁剪阈值之间的差异也可能与采样噪声处于相近量级。</p>
+<p><img alt="图4：不同裁剪阈值下的前50结果重合率" src="https://arxiv.org/html/2612.15128v1/overlap_heatmap.png" /></p>
+<p>在隐藏引用测试的前100个查询上，把游走次数提高十倍后，两次运行的前50重合率升至82%，但单查询耗时也随之增加。</p>
+<p><img alt="图6：游走次数对召回率和排序稳定性的影响" src="https://arxiv.org/html/2612.15128v1/walk_budget.svg" /></p>
+<p>在推荐任务中，一步转移表现更稳健。Goodbooks的1000名测试读者上，它的Recall@20为24.1%，比研究者复现的LightGCN高<strong>4.5pp</strong>；pp表示百分点。仅使用读者超边时仍领先3.3pp，标签和作者再带来1.2pp。Gowalla上，一步转移达到18.5%，与同一划分上已发表的LightGCN结果18.3%接近；研究者复现的LightGCN为16.6%。</p>
+<p><img alt="图7：各任务中免训练评分器与图神经网络的比较" src="https://arxiv.org/html/2612.15128v1/summary_forest.svg" /></p>
+<p>最后，PubMed引用推荐展示了关系稀缺时的限制。冷启动测试隐藏查询论文的全部引用，只保留500词词表中的文本特征；GraphSAGE的Recall@20为19.6%，最佳免训练方法TF-IDF加权BM25为12.4%，相差7.2pp。当查询保留一半引用时，随机游走可探索已知引用的邻域，成为最佳免训练方法，但其18.3%仍低于GraphSAGE的23.0%。这一数据集表明：共享关系足够具体时，免训练排序可以很强；仅有粗粒度文本连接时，学习到的内容表示仍可能更有优势。</p>
+<p><strong>论文标题</strong>：Learning-Free Attribute Hypergraphs for Relational Retrieval</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.15128.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-09_Learning-Free-Attribute-Hypergraphs-for-Relational-Retrieval.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-09_Learning-Free-Attribute-Hypergraphs-for-Relational-Retrieval.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
