@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beyond Asset Recurrence: Transition-Specific Evaluation for Signed Next-Basket Recommendation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">Beyond Asset Recurrence: Transition-Specific Evaluation for Signed Next-Basket Recommendation</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-12</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>台大：按买卖动作延续与转向评估，金融推荐模型排序发生变化</h1>
+<h2>一、引言</h2>
+<p>下一篮子推荐通常预测用户接下来会选择哪些物品，但在一些场景中，物品本身并不足以定义一次正确推荐：同一只股票再次出现时，相关动作可能从买入变成卖出。如果模型找对了股票，却沿用了错误的买卖方向，就不能算命中完整目标。</p>
+<p>常见的重复推荐评估会区分“见过的物品”和“新物品”，却未必区分已见物品上的动作是延续还是转向。整体指标因此可能受到大量可预测的延续行为影响，掩盖模型对动作变化的覆盖情况。</p>
+<p>这项研究以券商分点的股票买卖记录为例，不提出新的推荐架构，而是把同一指标分别用于全部目标、动作延续目标和动作转向目标，再拆解转向目标上的股票召回与方向判断，检查模型究竟错在哪一步。</p>
+<h2>二、研究设计</h2>
+<p>研究使用台湾上市股票的券商分点公开资料构造下一篮子任务：给定一个分点在决策时刻之前的历史记录，系统需要输出一份带买卖方向的股票列表。评估时，先判断列表是否找到了目标股票，再判断方向是否正确，并按目标相对历史动作的变化分别统计。</p>
+<h3>从分点记录构造带方向的目标</h3>
+<p>数据覆盖2023年1月至2026年6月，包含约291.9万条披露记录。研究者仅根据训练期信息选择40个分点和345只股票；训练截至2025年6月，之后半年用于验证，2026年用于测试。测试集共有847个“分点—决策日期”查询。</p>
+<p>每只股票每天最多披露净买入和净卖出各15个分点。这意味着数据反映的是分点聚合记录，而非个人持仓；没有被披露也不等于没有交易，记录中的买卖转向不一定是个人反向操作。</p>
+<p>目标构造以五个交易日为窗口：先将每日披露金额按买卖方向赋符号，再除以该股票此前20日的平均成交量并在窗口内求和。主设置使用训练期的33%和67%分位数划分卖出、买入与中性；中性股票不进入目标篮子。</p>
+<p>每次查询只允许输出一份长度为10的列表，每只股票最多出现一次，且每个位置都要带买入或卖出方向。评估覆盖345只股票对应的全部690种“股票—方向”选择，不采样测试负例，也不会因为买卖各有一个目标篮子而把输出额度翻倍。</p>
+<h3>区分股票重复与动作转向</h3>
+<p>对目标股票，评估协议将当前方向与查询前最后一次可用方向比较：</p>
+<ul>
+<li><strong>新股票</strong>：历史中没有可用方向。</li>
+<li><strong>延续目标</strong>：当前方向与上次方向相同。</li>
+<li><strong>转向目标</strong>：当前方向与上次方向相反。</li>
+</ul>
+<p>这一区分解决的是一个常被合并的问题：股票重复出现，只说明它此前被观察过，并不说明买卖方向也会重复。研究还标记上次观察距今不超过五个交易日的“近期”目标，用于检查结果是否依赖较旧的历史。</p>
+<p>接下来，所有模型使用同一个<strong>带方向召回率</strong>，只改变统计的目标人群。对于目标集合 $S$，资产召回率只要求股票命中；带方向召回率还要求买卖方向正确。令 $\mathcal U_q^S$ 为查询 $q$ 中属于该人群的目标股票，$s_{qj}$ 和 $\hat d_{qj}$ 分别为列表第 $j$ 个位置的股票和预测方向，$D_q(s)$ 为目标方向，则：</p>
+$$
+\begin{aligned}
+R_{\mathrm{asset}}^{S}@K
+&=\frac{\sum_{q,j}\mathbf{1}\{s_{qj}\in\mathcal U_q^S\}}
+{\sum_q|\mathcal U_q^S|},\\
+R_{\mathrm{signed}}^{S}@K
+&=\frac{\sum_{q,j}\mathbf{1}\{s_{qj}\in\mathcal U_q^S,\ \hat d_{qj}=D_q(s_{qj})\}}
+{\sum_q|\mathcal U_q^S|}.
+\end{aligned}
+$$
+
+<p>两个指标采用相同的目标总数作分母，差别仅在于命中时是否检查方向。</p>
+<p>还可以只看已经召回的目标股票，计算其中方向判断正确的比例；由相同的命中计数可得：</p>
+$$
+R_{\mathrm{signed}}^{S}@K
+=
+R_{\mathrm{asset}}^{S}@K\,
+\mathrm{Acc}_{\mathrm{dir}\mid\mathrm{asset\ hit}}^{S}@K.
+$$
+
+<p>这个等式把带方向召回不足分成两种情况：没有找回目标股票，或找回后给错方向。</p>
+<p>主设置下每个查询平均有113.8个目标，而列表只有10个位置，全部目标召回率的有限长度上限为0.0879。比较分数时需要同时考虑这一限制，而不能把较低的召回值直接理解为模型几乎没有命中。</p>
+<h2>三、实验</h2>
+<p><strong>先看转向是否只是阈值造成的现象。</strong> 主设置中，99.70%的目标股票存在可用历史方向，但这些已知目标中有44.85%的当前方向与上次相反。改用20/80、10/90分位数，或直接按非零净流量的正负构造目标后，转向占比仍为40.03%—46.61%。</p>
+<p>研究还在每个分点内部打乱历史方向2,000次，保留分点的方向频率，但破坏历史方向与当前目标的对应关系。四种目标定义下，随机化结果的95%区间均落在49.06%—50.27%之间，高于实际转向比例，说明方向仍有一定延续性，不能将其简单视为随机交替。</p>
+<p>阈值变化也没有消除模型对两类目标的差距。在固定主设置训练出的梯度提升树及其测试排序后，10/90定义将平均目标数从113.8降到31.8，但对<strong>近期</strong>延续与转向目标的带方向召回差距从0.0991扩大到0.1836。这里改变的是评估目标，并未重新训练该模型。</p>
+<p><strong>再看目标人群是否改变系统排序。</strong> 十个系统涵盖梯度提升树、时间衰减协同过滤、上一篮子重复、序列模型及随机排序等；超参数在验证集上按带方向NDCG选择。下表统一使用测试集的R@10，延续和转向目标不限制最近一次观察的时间。</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>系统</th>
+<th style="text-align: right;">全部目标带方向召回</th>
+<th style="text-align: right;">转向股票召回</th>
+<th style="text-align: right;">转向目标带方向召回</th>
+<th style="text-align: right;">召回转向股票后的方向准确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GBDT</td>
+<td style="text-align: right;">0.0529</td>
+<td style="text-align: right;">0.0390</td>
+<td style="text-align: right;">0.0065</td>
+<td style="text-align: right;">0.1660</td>
+</tr>
+<tr>
+<td>TimeDecayCF</td>
+<td style="text-align: right;">0.0472</td>
+<td style="text-align: right;">0.0455</td>
+<td style="text-align: right;">0.0110</td>
+<td style="text-align: right;">0.2425</td>
+</tr>
+<tr>
+<td>PrevBasket</td>
+<td style="text-align: right;">0.0424</td>
+<td style="text-align: right;">0.0474</td>
+<td style="text-align: right;">0.0089</td>
+<td style="text-align: right;">0.1877</td>
+</tr>
+<tr>
+<td>SASRec</td>
+<td style="text-align: right;">0.0328</td>
+<td style="text-align: right;">0.0464</td>
+<td style="text-align: right;">0.0229</td>
+<td style="text-align: right;">0.4942</td>
+</tr>
+<tr>
+<td>UserPopular</td>
+<td style="text-align: right;">0.0270</td>
+<td style="text-align: right;">0.0472</td>
+<td style="text-align: right;">0.0225</td>
+<td style="text-align: right;">0.4776</td>
+</tr>
+<tr>
+<td>Random</td>
+<td style="text-align: right;">0.0147</td>
+<td style="text-align: right;">0.0297</td>
+<td style="text-align: right;">0.0149</td>
+<td style="text-align: right;">0.5020</td>
+</tr>
+</tbody>
+</table></div>
+<p>按全部目标和转向目标排序，十个系统的名次全部发生变化；两组排名的Kendall秩相关系数为−0.200，按分点重采样得到的95%置信区间为［−0.333，−0.111］。由于两次比较使用的是同一种带方向召回率，差异来自评估人群，而不是指标名称的变化。</p>
+<p>GBDT、TimeDecayCF和PrevBasket在全部目标上分别排第一、第二和第四，但转向目标的带方向召回均低于Random。它们实际上找回了比Random更多的转向股票，主要损失出在后续方向判断。SASRec和UserPopular的转向召回较高，但命中后的方向准确率接近随机水平，不能据此认定它们已经掌握了预测转向方向的能力。</p>
+<p><strong>最后固定股票排序，只比较方向规则。</strong> 在同一份GBDT股票列表上，各规则的资产P@10，即每个查询前10项中目标股票比例的平均值，均为0.7874。直接沿用上次方向时，整体命中方向准确率为0.7479，但对转向目标的方向准确率按定义为0。</p>
+<p>使用历史带符号金额、时间间隔、频率及其交互信息的学习式方向规则后，整体命中方向准确率为0.7592，转向目标上的方向准确率为0.2052；代价是延续目标上的方向准确率从1.0000降至0.9459。该规则没有在转向准确率上胜过所有对照规则，但延续与转向准确率的均值达到0.5756，呈现出更均衡的表现。</p>
+<p><strong>论文标题</strong>：Beyond Asset Recurrence: Transition-Specific Evaluation for Signed Next-Basket Recommendation</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.16568.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-10_Beyond-Asset-Recurrence-Transition-Specific-Evaluation-for-Signed-Next-Basket-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-10_Beyond-Asset-Recurrence-Transition-Specific-Evaluation-for-Signed-Next-Basket-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
