@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return of the Graph: Cost-Effective Large-k ANNS for Production Search and Recommendation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">Return of the Graph: Cost-Effective Large-k ANNS for Production Search and Recommendation</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-16</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>中山大学RevANN：向量留内存、图邻接表放SSD，离线单位成本吞吐最高达Helmsman的10倍</h1>
+<h2>一、引言</h2>
+<p>推荐和搜索系统通常先从海量物品中召回候选，再交给过滤和精排阶段。为了给下游留出足够选择，召回阶段往往需要返回数百到数千个结果，而不只是最近的几个向量。</p>
+<p>磁盘近似最近邻搜索通过将索引放在SSD上节省内存。但在大规模返回结果时，一些图索引虽然已经发现了候选，仍要逐个读取SSD上的完整向量，才能计算距离并排序。结果，查询的大量I/O不是在寻找新候选，而是在取回已经发现的结果。</p>
+<p><strong>RevANN</strong>调整了存储分工：把向量留在内存，将图的邻接表放在SSD。候选一旦出现，就能直接计算距离；SSD读取主要用于扩展搜索路径，而不是逐个取回结果。</p>
+<h2>二、核心方法</h2>
+<p>RevANN接收查询向量和目标结果数 $k$，沿图寻找相近节点，最终返回距离最近的一批候选。它的关键变化不在于训练新的向量模型，而在于重新安排<strong>向量</strong>和<strong>图连接关系</strong>的存储位置，并让搜索过程利用这一布局。</p>
+<h3>把较小的向量留在内存</h3>
+<p>传统磁盘图索引通常把节点向量和邻接表一起放在SSD，以内存中的乘积量化（PQ）编码近似判断候选距离。搜索读到一个节点的邻居ID后，还需要读取相应节点，才能得到其完整向量和精确距离。</p>
+<p>在论文关注的场景中，向量本身并不是索引里最大的部分。对于64至128维的int8向量，一个向量占64至128字节；当节点最多保留96个邻居时，邻接表占388字节。论文所用索引中，邻接表占总空间的71%—80%，向量占13%—23%。</p>
+<p>因此，RevANN将原始int8向量放入内存，把占空间更大的邻接表留在SSD。内存还保存节点ID到SSD页面的映射，以及一个用于搜索起步的小型导航图。以5亿条、64维向量的SimSrch为例，向量数组占32GB；10亿级以上部署仍需核算服务器内存，而不能只看比例。</p>
+<p>向量在内存后，只要邻接表返回一个候选ID，系统就能立即计算它与查询的距离，不必再为取回该候选的向量单独发起I/O。这里的精确距离指相对于<strong>存储的int8向量</strong>直接计算的距离，不是恢复量化前的浮点向量。</p>
+<h3>让一次读盘服务多个搜索节点</h3>
+<p>向量留在内存解决了逐个取向量的问题，但搜索仍需从SSD读取图连接关系。为了提高每次读取的利用率，RevANN按照向量相近程度排列邻接表：先对向量做两层 $k$-means聚类，再按聚类顺序将邻接表打包到页面中。论文配置下，一个页面可容纳10个邻接表。</p>
+<p>这样，搜索需要其中一个节点的邻接表时，同页其他相近节点的邻接表也会一并读回，并用于发现候选。已经读过的页面不会重复读取。不过，同页节点是否都对当前查询有用，仍取决于数据分布和搜索路径。</p>
+<p>一次查询维护两类集合：<strong>候选池</strong> $P$ 保存接下来值得扩展的近邻，<strong>已发现集合</strong> $S$ 保存已经计算过距离的节点。搜索过程如下：</p>
+<ul>
+<li>先从内存导航图找到32个较近的起始节点；</li>
+<li>从候选池选择尚未访问的近邻，异步读取其所在页面；实验中最多同时保持8个页面读取在途；</li>
+<li>页面返回后，计算页面节点及其邻居与查询的距离，将新发现节点记录到 $S$，并用邻居更新候选池；</li>
+<li>保留候选池中最近的 $L$ 个节点，直到没有待扩展节点且在途读取完成，再从 $S$ 中选出最近的 $k$ 个结果。</li>
+</ul>
+<p><strong>候选池负责导航，已发现集合负责提供最终结果</strong>，两者的容量不必相同。因此 $L$ 可以小于 $k$：在SIFT100M上，返回3,000个结果时，$L=154$ 即可达到90%召回率。</p>
+<p>这种布局适合向量比邻接表小、且向量数组能放入内存的场景。维度或精度提高后，向量的内存成本会上升；当SSD不再是主要瓶颈时，页面内多个邻接表带来的精确距离计算也会增加CPU负担。</p>
+<h2>三、实验</h2>
+<p>实验使用推荐数据集SimRec、搜索数据集SimSrch，以及SIFT100M。<strong>召回率</strong>衡量返回结果覆盖真实最近邻的比例；主要性能对比将各系统调到90%召回率，再测量吞吐、延迟和I/O。</p>
+<p>首先，PipeANN的搜索轨迹解释了为什么大 $k$ 会改变磁盘搜索的成本。在SIFT100M上取 $k=1,000$ 时，经过200次I/O，候选池已经发现了1,000个真实近邻中的859个，但只有约200个近邻的完整向量从SSD取回；取回900个真实近邻需要到第1,273次I/O。图中两条曲线之间的距离，正反映了已发现但仍在等待读取向量的近邻。</p>
+<p><img alt="图1：搜索过程中真实近邻的发现与向量读取" src="https://arxiv.org/html/2612.21696v1/fig1_walktrace.svg" /></p>
+<p>接下来比较大结果集下的整体性能。在三个数据集、$k$ 从100到10,000且召回率为90%的条件下，RevANN的峰值吞吐是PipeANN的5.0—41倍、Helmsman的3.3—17倍；每次查询的I/O分别减少6—44倍和4—13倍。</p>
+<p><img alt="图2：不同返回结果数下的吞吐、延迟与I/O" src="https://arxiv.org/html/2612.21696v1/fig2_topk.svg" /></p>
+<p>图2还区分了两项设计的作用：仅将向量放入内存、邻接表仍按ID排列时，I/O已低于PipeANN；再把相近向量的邻接表打包，I/O又减少1.7—3.8倍。这说明收益既来自避免逐个读取结果向量，也来自提高页面复用。</p>
+<p>负载上升时，I/O差异会转化为排队差异。SSD达到I/O能力上限后，查询速率与每次查询的I/O数之间近似满足：</p>
+$$
+\text{query rate}=\frac{\text{IOPS}}{\text{I/Os per query}}
+$$
+
+<p>也就是说，在设备可提供的每秒I/O次数相近时，每个查询读取的页面越少，可支撑的查询吞吐越高。</p>
+<p><img alt="图3：负载上升时的吞吐与延迟" src="https://arxiv.org/html/2612.21696v1/fig3_ramp.svg" /></p>
+<p>图3中，RevANN的平均延迟在接近饱和前上升较慢；PipeANN和Helmsman则更早出现明显排队。以各系统达到峰值吞吐90%时的负载为准，RevANN的平均延迟分别比PipeANN低2.4—15倍、比Helmsman低1.7—5.0倍。</p>
+<p>成本比较还需要考虑内存、SSD和计算资源。在 $k=1,000$、90%召回率下，按论文的服务器部署成本模型，RevANN的单位成本吞吐为Helmsman的4.8—10倍、PipeANN的6.7—8.2倍；与内存HNSW相比为0.7—1.1倍，内存用量约为后者的1/4至1/10。HNSW的一部分额外内存来自所测实现中的逐线程访问标记，扣除这部分后，其内存用量仍高于RevANN。</p>
+<p>最后，索引构建实验考察了离线准备成本。图索引构建使用96个线程；Helmsman的聚类使用MI210 GPU，其余步骤使用发布工具。三个数据集上，RevANN构建耗时16—105分钟，比PipeANN少28%—41%，比Helmsman少20%—36%。</p>
+<p><img alt="图4：各索引的构建时间" src="https://arxiv.org/html/2612.21696v1/fig4_build_time.svg" /></p>
+<p><strong>论文标题</strong>：Return of the Graph: Cost-Effective Large-k ANNS for Production Search and Recommendation</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.21696.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-14_Return-of-the-Graph-Cost-Effective-Large-k-ANNS-for-Production-Search-and-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-14_Return-of-the-Graph-Cost-Effective-Large-k-ANNS-for-Production-Search-and-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
