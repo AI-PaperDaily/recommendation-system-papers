@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Framework for Skill Gap Detection and Training Recommendation Using Large Language Models and Reasoning</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">A Framework for Skill Gap Detection and Training Recommendation Using Large Language Models and Reasoning</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-17</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>蔚蓝海岸大学：大模型结合符号推理推荐技能培训，离线评估F1为72%</h1>
+<h2>一、引言</h2>
+<p>职业培训推荐不仅要找到与目标岗位相关的课程，还要回答：求职者已经会什么，距离岗位要求还差什么，哪些课程能补上这些差距。</p>
+<p>难点首先出在信息表达上。招聘广告、简历和课程介绍使用的词汇与详略程度不同；同一项技能可能有多种说法，也可能隐藏在工作经历或课程目标中。直接做关键词匹配容易漏掉隐含能力，而让大模型自由提取技能，又可能得到无法与标准技能目录准确对应的名称。</p>
+<p>这项工作将大模型与符号推理结合：先把三类文档映射到统一的技能分类体系，再依据求职者现有能力、目标岗位和课程内容计算培训价值。实验分别检查技能标注质量，以及课程排序与人力资源专家判断的一致性。</p>
+<h2>二、核心方法</h2>
+<p>方法接收求职者简历、感兴趣的岗位描述和候选课程，输出每个岗位的技能差距与课程排序。它先借助大模型读懂文本，再用欧洲技能、能力、资格和职业分类体系 <strong>ESCO</strong> 统一技能概念；后续推理不再直接比较原始文本，而是在标准化技能及其层级关系上进行。</p>
+<p><img alt="图1：技能标注与培训推荐的整体流程" src="https://arxiv.org/html/2612.24647v1/Approach.png" /></p>
+<h3>从文档中提取技能，再对齐标准概念</h3>
+<p>三类文档表达技能的方式不同：岗位描述侧重职责和要求，简历侧重经历和项目，课程描述则包含教学目标与学习成果。因此，预处理先保留与技能有关的段落，过滤公司介绍、法律声明等内容，再针对不同文档使用不同提示词。</p>
+<p>大模型需要识别显式或隐含的技术技能与软技能，并以结构化结果返回技能名称、对应的ESCO概念、来源句子和推理说明。这里使用的是提示词引导，不是对大模型进行任务微调。</p>
+<p><img alt="图2：针对不同文档的技能抽取提示词" src="https://arxiv.org/html/2612.24647v1/Prompt.png" /></p>
+<p>大模型给出的名称仍需校准。例如，“Programming with Python”与ESCO中的“Python (computer programming)”语义接近，但字符串并不相同。若直接按名称比较，简历与岗位即使表达同一技能，也可能被误判为不匹配。</p>
+<p>校准分两步完成。第一步，将生成的技能名称与ESCO技能标签编码为向量，通过余弦相似度选出最相近的五个候选；ESCO的首选标签、替代标签和隐藏标签都会参与匹配。第二步，利用ESCO中<strong>职业与技能的关联</strong>消歧：统计整篇文档候选技能所关联的常见职业，优先选择与其他候选共同指向这些职业的技能。</p>
+<p>例如，“Dockerfile creation”可能因字面相似而召回制鞋相关概念，也可能召回容器管理技能。如果文档中的其他候选普遍关联信息技术职业，容器管理候选就更符合整篇文档的上下文。最终，每个生成技能保留一个排序最高的ESCO概念，供后续比较使用。</p>
+<h3>用技能层级识别差距</h3>
+<p>统一概念后，系统将简历中的技能视为求职者当前的知识状态，将岗位要求视为学习目标。ESCO中的上下位关系也被转成推理规则：拥有较具体的技能，可以推出其对应的上位技能，但反过来不一定成立。</p>
+<p>对目标岗位 $g$，先检查每一项要求能否从求职者已有技能及层级规则中推出；推不出的部分组成技能差距。原式用 $B_u$ 表示用户的知识状态，$B_a$ 表示用于判断的已有技能基础：</p>
+$$
+Missing(B_u,g)=\bigwedge_{l:l\in premise(g)~and~B_a\not\models l}l
+$$
+
+<p>这表示岗位要求中所有尚不能由求职者已有能力推得的技能。对多个目标岗位，系统分别计算差距；因此，同一技能若被多个岗位要求，可以在多个目标中发挥作用。</p>
+<h3>按补足差距的价值排序课程</h3>
+<p>课程也表示为一组技能。系统把课程技能加入求职者的知识状态，再判断它能补足多少缺失技能、还有多少缺口，以及带来多少当前目标之外的内容。</p>
+<p>排序使用的<strong>有用性分数</strong>还奖励能完整满足某个岗位要求的课程。设 $G_u$ 为用户选择的岗位集合，$LG(\varphi)$ 为完成课程 $\varphi$ 后新达成的岗位目标集合；$N_r$ 是补足的缺失技能数，$N_m$ 是仍未补足的技能数，$N_{nr}$ 是不属于这些技能差距的课程技能数：</p>
+$$
+U(\varphi)=\frac{1}{|G_u|+1}\left[|LG(\varphi)|+\frac{N_r(\varphi)}{N_r(\varphi)+N_m(\varphi)+\frac{N_{nr}(\varphi)}{N_{nr}(\varphi)+1}}\right]
+$$
+
+<p>这个分数同时考虑课程是否让求职者达成完整岗位目标、缩小多少技能差距，以及课程包含多少与当前差距无关的内容。</p>
+<p>由此产生的排序具有可解释性：可以列出课程补足了哪些要求、还有哪些要求未满足。但该公式主要依据技能集合和层级关系，本身没有显式刻画熟练度、课程难度或技能的重要性差异；课程前置条件与学习成果也没有在公式中单独区分。</p>
+<h2>三、实验</h2>
+<p>实验数据包括卢森堡就业机构提供的招聘信息、Digital Learning Hub的约150条培训信息，以及公开简历数据集中选出的119份信息技术领域简历。标注评估使用人工核验的岗位和课程样本；课程推荐评估则聚焦信息与通信技术领域，由四名具有人力资源经验的专家独立判断。</p>
+<p>先看技能标注。对35个高频技能的人工标注比较中，使用大模型和上下文消歧的方法 <strong>DLLM</strong> 准确率为0.686，微调Sentence-BERT基线为0.670；两者平均每篇文档分别产生15个和38个标注。基线根据句子与ESCO技能描述的相似度过阈值来判断技能，因此同一句可以对应多个相近概念。DLLM提取结果中出现了更多编程、云技术和网络安全等技术性术语；这组结果并未单独消融，不能据此确定提升完全来自图消歧。</p>
+<p><img alt="图3：两种方法提取的高频技能对比" src="https://arxiv.org/html/2612.24647v1/Top30Terms.png" /></p>
+<p>另一组针对15份用户验证文档的检查中，DLLM的召回率为72.60%，精确率仅为32.92%。专家验证更关注补充遗漏的硬技能，而模型也提出了软技能，标注侧重点并不完全一致；但错误分析仍发现了过于宽泛的“troubleshoot”，以及错误映射到烘焙、酒店安全领域的技能。这说明图上下文约束并未消除跨领域误匹配。</p>
+<p>最后看课程排序。在72个有算法分数的课程—候选人—岗位组合上，评估将算法Top-2与专家Top-4作为相关项进行比较：精确率为66.67%，召回率为78.26%，F1为72.00%；平均NDCG@4为0.5928。该结果反映的是特定筛选和分组口径下与专家排序的一致性，不是线上培训效果。错误案例中，部分银行或Python课程因技能匹配被排得较高，却被专家认为过浅或关联不足；“Microsoft Azure Fundamentals”则在部分场景中被算法低估。论文结论另给出63%的推荐精确率，与实验表中的66.67%不一致，且未说明两者口径差异。</p>
+<p><strong>论文标题</strong>：A Framework for Skill Gap Detection and Training Recommendation Using Large Language Models and Reasoning</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.24647.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-15_A-Framework-for-Skill-Gap-Detection-and-Training-Recommendation-Using-Large-Language-Models-and-Reas.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-15_A-Framework-for-Skill-Gap-Detection-and-Training-Recommendation-Using-Large-Language-Models-and-Reas.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
