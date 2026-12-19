@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>On Post-Hoc Dimensionality Reduction of Text Embeddings</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">On Post-Hoc Dimensionality Reduction of Text Embeddings</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-19</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>苏黎世大学GeoPres：用线性映射保留向量距离，多数设置下压缩75%维度后性能损失较小</h1>
+<h2>一、引言</h2>
+<p>在推荐召回和语义检索中，文本编码模型常把用户查询、商品描述或文档转换成向量，再根据向量相似度寻找候选。向量维度越高，存储和内存开销通常越大，相似度计算也需要处理更多数值。</p>
+<p>一种直接做法是重新训练低维编码模型，但这需要改动原有模型；也可以保留原模型，直接截取部分维度，不过普通模型的前几维未必包含最重要的信息。随机投影和主成分分析等方法同样能在编码后降维，却各自保留了不同的信息。</p>
+<p>这项研究关注的是：<strong>不修改原编码模型，能否为已有文本向量找到更可靠的低维表示？</strong>研究者提出GeoPres，用一个可训练的线性映射压缩向量，并让压缩前后的样本距离尽量一致。</p>
+<h2>二、核心方法</h2>
+<p>GeoPres接收编码模型生成的高维向量，输出指定维度的低维向量。它不调整编码模型，而是从一批已有文本向量中学习一张投影矩阵：训练时比较样本两两之间的距离，使用时将新向量乘以这张矩阵。</p>
+<h3>用样本间距离训练投影矩阵</h3>
+<p>设原始向量为$y\in\mathbb{R}^{n}$，目标维度为$k<n$。GeoPres学习矩阵$W\in\mathbb{R}^{k\times n}$，通过线性映射$f(y)=Wy$得到低维向量。</p>
+<p>训练目标不是还原每个向量的全部坐标，而是保留样本之间的相对位置。对于一个包含$m$个向量的批次，记原始向量$y_i$、$y_j$之间的欧氏距离为$d_{i,j}$，映射后的距离为$d^f_{i,j}$，损失函数为：</p>
+$$
+\mathcal{L}=\frac{1}{\binom{m}{2}}\sum_{i<j}\left(d_{i,j}-d_{i,j}^{f}\right)^2
+$$
+
+<p>这个目标会惩罚压缩前后距离变化较大的样本对，使投影矩阵倾向于保留原向量空间的几何关系。</p>
+<p>训练数据来自英语网页语料C4：研究者抽取1000万段文本，用固定的编码模型生成向量，再训练投影矩阵。梯度下降只更新$W$，不更新编码模型。按论文报告，使用1000万个样本、训练10轮时，GeoPres平均约在一张RTX 3090上运行10分钟后收敛；这一数字不应直接理解为包含文本编码和下游评测的完整耗时。</p>
+<p>GeoPres与经典的<strong>主成分分析（PCA）</strong>都是线性降维方法，但目标不同：PCA寻找保留数据主要方差的方向；GeoPres直接比较样本对的距离。与只针对已有样本生成低维坐标的方法不同，学到的$W$可以作用于未见过的新向量。</p>
+<p>研究者选择欧氏距离作为训练目标，而不是直接保持余弦相似度。实际效果是否适合检索，还需要看降维后向量的相似度排序和下游任务表现。</p>
+<h3>从训练好的映射到低维向量</h3>
+<p>使用时，原编码模型仍按原有方式生成向量，GeoPres再执行一次矩阵乘法。对于处于同一向量空间的查询和候选文本，可以用同一映射生成低维表示，再按任务需要计算相似度。</p>
+<p>这种处理不要求原模型支持特定的降维训练方式。与之相对，<strong>Matryoshka表示学习（MRL）</strong>会在编码模型训练时，让前若干维也具备表达能力；之后可以直接截取受支持的前缀维度。MRL截断不需要额外投影矩阵，但其能力依赖原模型的训练方式，因此研究中将它作为额外参照，而非普通的事后降维方法。</p>
+<p>投影矩阵需要为不同的编码模型和目标维度准备。它减少的是后续需要存储和比较的向量维度，并不消除原编码模型本身的计算，也不意味着所有向量索引都会获得相同的收益。</p>
+<h2>三、实验</h2>
+<p>实验覆盖Jina、MPNet、mGTE和Qwen四种编码模型，原始向量维度为512至1024；目标维度包括256、128、64、32和极端的2维，Qwen还测试了512维。评测使用MTEB中的语义文本相似度、检索、分类和聚类任务。</p>
+<p>为了比较不同模型和任务，研究者将降维后的任务指标除以同一骨干模型的原始指标：</p>
+$$
+\widetilde{M}(f\circ g)=\frac{M(f\circ g)}{M(g)}
+$$
+
+<p>该比值为1表示任务得分与原模型相同；低于1表示得分下降，高于1则表示降维后得分更高。</p>
+<p><strong>先看维度对近似检索的影响。</strong>研究者用HNSW近似最近邻搜索进行模拟，在2万个点、300个查询和五次运行的设置下，随着维度增加，查询延迟和召回率都出现恶化。这说明高维度不仅影响存储，也可能影响特定近似检索配置的表现；它并不意味着任意索引只要降维就一定更准。</p>
+<p><img alt="图1：向量维度对HNSW近似搜索的影响" src="https://arxiv.org/html/2612.29450v1/ann_pareto_random_geometry.svg" /></p>
+<p><strong>再比较不同降维方式的任务表现。</strong>在四种模型和多个压缩比例的平均结果中，GeoPres在几乎所有比例下取得最高的平均得分保留率，PCA是较稳定的对照。研究者总结，在多数设置和任务中，GeoPres减少75%的维度后，性能损失较小；部分语义相似度和聚类任务的得分保留率可达到100%。</p>
+<p><img alt="图2(a)：不同降维方法的MTEB得分保留率" src="https://arxiv.org/html/2612.29450v1/average_methods_plot.svg" /></p>
+<p>图中不同保留比例对应的骨干模型数量并不完全相同：各模型原始维度不同，但使用了一组共同的目标维度。因此，不宜把相邻比例的均值变化全部归因于压缩程度。</p>
+<p>将结果拆到具体的“模型—方法—目标维度”组合后，GeoPres的优势并非只来自某一个骨干模型。对于未经MRL训练的Jina和MPNet，直接截取前几维在低保留比例下经常较弱；对支持MRL的mGTE和Qwen，截断则是有效参照，尤其在低维检索中表现稳健。</p>
+<p><img alt="图2(b)：各模型与降维配置的得分保留率" src="https://arxiv.org/html/2612.29450v1/scatter_plot.svg" /></p>
+<p>统计检验对任务内数据集进行了配对Bootstrap抽样，并校正多重比较。在检测出显著差异的配置中，GeoPres均优于自动编码器、随机投影和随机选维；与PCA及截断的比较中，GeoPres在90.7%的显著差异配置里胜出。这个比例<strong>不表示所有配置都有显著差异</strong>。</p>
+<p><strong>什么几何性质更能预示任务表现？</strong>研究者在留出数据上比较了距离、余弦相似度及相似度排序的保留情况。其中，排序保留与平均MTEB得分的Spearman相关系数为0.9360，高于距离保留的0.4954和角度保留的0.6292。也就是说，在这些实验配置中，压缩后相似文本能否保持相对次序，与下游表现关系更紧密。</p>
+<p>不过，相关性不等于直接优化就更有效：研究者尝试可微的排序损失后，MTEB结果略逊于欧氏距离损失。排序保留更适合作为低成本验证信号，仍需下游任务确认。</p>
+<p>最后，实验也检验了训练数据和压缩极限。仅用英语向量训练的映射，在多语言AmazonReviews分类实验中，对所测非英语语言没有出现比英语更差的保留趋势；这一结果不保证适用于其他语言、领域或任务。而降到2维时，所有方法的检索得分保留率几乎为零，即使最强配置的综合得分也仅保留约35%—38%。二维图可以辅助观察，但不能视为原向量检索能力的完整呈现。</p>
+<p><strong>论文标题</strong>：On Post-Hoc Dimensionality Reduction of Text Embeddings</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.29450.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-17_On-Post-Hoc-Dimensionality-Reduction-of-Text-Embeddings.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-17_On-Post-Hoc-Dimensionality-Reduction-of-Text-Embeddings.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
