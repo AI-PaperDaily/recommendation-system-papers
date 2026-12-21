@@ -452,7 +452,7 @@
                                 <span class="card-badge">推荐系统</span>
                             </div>
                             <h3 class="card-title">On-Post-Hoc-Dimensionality-Reduction-of-Text-Embeddings</h3>
-                            <p class="card-preview">苏黎世大学 GeoPres：保持向量距离压缩文本嵌入，多数测试设置下压缩75%维度后损失较小 一、引言 在推荐召回和语义检索中，文本通常先被编码成向量，再通过向量相似度寻找候选内容。当物料规模达到百万、千万级时，几百甚至上千维的向量会持续占用存储和内存，也会增加相似度计算与索引搜索的开销。 降低维度是一种直接思路，但重新训练一个低维输出的编码模型往往成本较高。另一种办法是在模型输出后截取部分维度，...</p>
+                            <p class="card-preview">苏黎世大学 GeoPres：用线性投影保持文本向量距离，压缩75%维度后多数设置损失较小 一、引言 在推荐召回、语义搜索等场景中，文本通常先被编码成向量，再通过向量相似度寻找候选内容。向量维度越高，存储和相似度计算的开销通常也越大；当候选库规模持续增长，压缩向量就成为一个实际问题。 一种做法是重新训练编码模型，让它直接输出短向量，但这需要改动已有模型。另一种做法是在模型训练完成后再降维：保留原编码...</p>
                         </div>
                         <div class="card-action">
                             <a href="gongzhonghao-html/2026-12-17_On-Post-Hoc-Dimensionality-Reduction-of-Text-Embeddings.html" class="card-link">
