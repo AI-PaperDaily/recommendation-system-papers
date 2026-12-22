@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Say What You Want, Skip What You Don't: Steering Generative Recommenders via Decoupled Reading and Descendant Look-Ahead</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">Say What You Want, Skip What You Don't: Steering Generative Recommenders via Decoupled Reading and Descendant Look-Ahead</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-22</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>港城大ReqSteer：分离请求解析与生成推荐解码，Beauty正向全满足率达69.0%</h1>
+<h2>一、引言</h2>
+<p>生成式推荐系统根据用户历史逐步生成物品的语义ID，再将完整ID映射为推荐结果。但用户的即时要求未必与历史一致：有人可能想看轻松内容，同时明确表示不要政治话题。</p>
+<p>一种做法是让推荐模型通过微调学习理解请求，但诊断实验发现，模型可能记住常见否定句式，却在未见过的否定习语上出错。另一种做法是在生成完成后重排：它不改动模型，却可能来得太晚——符合要求的物品所在分支，已经在有限宽度的搜索中被淘汰。</p>
+<p>ReqSteer把请求理解和推荐模型分开：前者负责识别用户想要或排除的属性，后者保持冻结；搜索过程中，再利用语义ID树中的真实物品，为尚未生成完整ID的分支打分。</p>
+<h2>二、核心方法</h2>
+<p>ReqSteer接收用户历史和一条可选的自然语言请求，输出兼顾历史兴趣与当前要求的推荐列表。请求解析器先把文本转成属性权重；生成模型仍只根据历史预测下一个ID token；控制器则在每一步搜索时，依据候选分支下的物品调整分数。</p>
+<p>这种接口不读取推荐模型内部状态。图1对比了两种控制方式：依赖模型内部隐藏维度的门控需要适配目标模型，而ReqSteer通过解码分数和物品目录接入，更换模型或领域时不必更新权重。</p>
+<p><img alt="图1：模型内部控制与ReqSteer解码控制的迁移方式" src="https://arxiv.org/html/2612.29876v1/fig1_motivation.png" /></p>
+<h3>把请求读成可组合的属性权重</h3>
+<p>推荐目录中的物品预先标注了属性，属性又分属不同维度，例如电影类型和其他描述维度。<strong>组合式请求解析器</strong>的任务，是识别请求提到了哪些属性、分别是“想要”还是“排除”，以及总共有几个偏好。</p>
+<p>解析器以BART-large-MNLI为基础，将请求与“这段文本涉及某个属性”等假设配对，逐属性判断未提及、想要或排除；另用一个假设预测偏好数量，范围为0、1或2。它只使用请求文本及其标注训练，不接收推荐交互梯度。实际使用时，解析器按提及分数选出相应数量的属性，再保留各自的方向。</p>
+<p>两个条件分别保留符号，因而“想要喜剧、排除爱情”和“想要喜剧、想要动作”都能表示。为了避免不同维度被迫放进同一个互斥选择，解析器在每个维度内部做中心化。设 $r_v$ 是属性 $v$ 的原始信号，$\mathcal F(v)$ 是它所属的维度，$d$ 表示方向或置信度，$\lambda$ 是控制强度，则属性权重为：</p>
+$$
+w_{x,v}=\lambda d\left(r_v-\frac{1}{|\mathcal F(v)|}\sum_{j\in\mathcal F(v)}r_j\right).
+$$
+
+<p>这个计算让同一维度内的权重相对调整，而不是要求跨维度属性互相竞争。</p>
+<p>当解析器判断没有偏好，控制器直接旁路：属性权重和历史补充分数归零，返回原模型的无请求预测。图2展示了从请求解析、前缀加分到最终重排的完整过程。</p>
+<p><img alt="图2：ReqSteer的请求解析、前瞻搜索与历史支持" src="https://arxiv.org/html/2612.29876v1/fig2_method_overview.png" /></p>
+<h3>在ID尚未生成完时，检查分支下有什么</h3>
+<p>仅有物品属性分数仍不够：生成式推荐通过束搜索逐步生成语义ID，搜索宽度有限。如果只在完整ID出现后加分，符合要求的物品可能早已随前缀被剪掉。</p>
+<p>语义ID对应一棵有限的目录前缀树，每个合法前缀下面都能找到真实物品。<strong>累积后代前瞻</strong>利用这一点，在搜索到内部前缀时，就汇总其后代的请求匹配程度。</p>
+<p>设物品属性向量为 $a_i$，请求权重为 $w_x$，则物品匹配分数为 $b_i=a_i^\top w_x$。对前缀 $q_\ell$，其后代集合为 $\mathcal I(q_\ell)$；$h_i(H)$ 是基于用户历史的协同支持，$\eta$ 控制该支持在前瞻中的权重。前缀分数计算为：</p>
+$$
+V_x(q_\ell\mid H)=
+\tau\log\left[
+\frac{1}{|\mathcal I(q_\ell)|}
+\sum_{i\in\mathcal I(q_\ell)}
+\exp\left(\frac{b_i+\eta h_i(H)}{\tau}\right)
+\right].
+$$
+
+<p>该分数对真实后代做平滑聚合：高匹配物品较多、匹配程度较高的分支，更有机会保留在搜索束中。</p>
+<p>这里使用真实物品，而不是分别统计每个属性的比例，因此两个要求能否同时出现在同一物品上，会影响分支得分。它也不是硬过滤：属性标签存在噪声时，不会仅凭一次二元判断就直接切断整条分支。</p>
+<p>每一步选择候选前，控制器把前缀分数加到原模型的token对数概率上；到达完整ID时则加入物品匹配分数。对于固定长度且ID唯一的物品，最终分数可以写成：</p>
+$$
+S_x(i\mid H)=S_\theta(i\mid H)
++\sum_{\ell=1}^{L-1}V_x(q_\ell\mid H)
++b_i+\alpha h_i(H).
+$$
+
+<p>这表示原推荐分数、各层累积的前瞻分数、最终物品匹配分数和历史支持共同决定排序，其中 $\alpha$ 控制最后一项的权重。</p>
+<h3>用共现历史区分同样合规的候选</h3>
+<p>前瞻分数解决了“合规分支过早消失”，却可能带来另一个问题：多个分支都符合请求时，属性分数可能压过原模型的个性化差异。</p>
+<p>ReqSteer因此从<strong>训练集交互</strong>统计物品共现：查看用户最近历史中的物品，与候选物品曾被共同访问的程度，并对近期行为赋予更高权重。对于以正向偏好为主的请求，这个支持进入前瞻计算；搜索结束、过滤已看物品后，它也用于候选重排。这样，控制器在满足请求的同时，仍能利用与用户历史相关的协同证据。</p>
+<h2>三、实验</h2>
+<p>实验使用MIND、Amazon Beauty和MovieLens-25M三个数据集，主实验的推荐骨干为冻结的MiniOneRec。正向请求关注想要的属性，负向请求关注需要排除的属性；排序使用NDCG和Recall，控制效果则看推荐列表中的满足率、违例率，以及非空列表是否全部满足要求。</p>
+<p>评估标签与建库标签分开：MIND和Beauty使用另一模型家族重新标注物品，约19%的物品标注与建库版本存在分歧；MovieLens则用两个标签阈值分别评估。它们检验的是自动标注或阈值变化下的稳定性，并不等同于人工真值。</p>
+<p>在冻结骨干的控制方法中，ReqSteer在三个数据集上的正向满足率均最高：MIND、Beauty和MovieLens分别为90.1%、89.9%和95.9%。但负向控制并非处处领先：MIND上，事后重排方法CTRL-Rec的违例率为3.7%，低于ReqSteer的6.2%，其负向NDCG@10则为0.0155，低于ReqSteer的0.0329。</p>
+<p>为了检验搜索阶段加分是否必要，Beauty消融实验使用同一个训练好的解析器比较执行方式：只在叶节点打分时，正向<strong>全满足率</strong>为33.8%；采用完整的累积前瞻后为69.0%。该指标统计非空结果中所有有效物品都满足请求的测试查询比例，结果支持“在前缀阶段保留合规分支”的设计。</p>
+<p>双条件实验则检验组合能力。MIND标准请求中，ReqSteer的双正向联合满足率为81.5%，一正一负请求为89.2%；面对间接改写的请求，二者降至45.1%和44.9%。这说明组合控制在标准表达上有效，但隐含、绕行的说法仍会明显增加解析难度。</p>
+<p>迁移实验复用在MIND训练的解析器，不重新训练或调参，替换目标目录描述、ID树和共现统计后，在五种MIND骨干上的正向满足率为90.0%—90.4%；跨到Beauty和MovieLens也能运行，但并非所有指标都超过目标领域训练的对照方法。方法目前只评估了几十个预设属性和最多两个条件；每条新请求还需执行批量BART推理及目录规模的前瞻准备，实际延迟尚未测试。</p>
+<p>最后，控制强度实验展示了满足请求与控制力度的关系。图3中，MIND正向满足率在 $\lambda=8$ 附近趋于平稳；继续增大到32时，负向违例率从6.1%缓慢降至5.5%。这表明更强的属性加分不一定持续带来同等幅度的收益。</p>
+<p><img alt="图3：MIND上控制强度与请求满足率、违例率的关系" src="https://arxiv.org/html/2612.29876v1/fig_control_strength.svg" /></p>
+<p><strong>论文标题</strong>：Say What You Want, Skip What You Don't: Steering Generative Recommenders via Decoupled Reading and Descendant Look-Ahead</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.29876.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-18_Say-What-You-Want-Skip-What-You-Dont-Steering-Generative-Recommenders-via-Decoupled-Reading-and-Desc.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-18_Say-What-You-Want-Skip-What-You-Dont-Steering-Generative-Recommenders-via-Decoupled-Reading-and-Desc.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
