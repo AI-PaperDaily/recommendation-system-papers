@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scale-aware Identifiers for Generative Recommendation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">Scale-aware Identifiers for Generative Recommendation</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-24</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>亚马逊 SIGER：为生成式推荐标识加入投影系数，Toys 上 Recall@5 相对提升 9.6%</h1>
+<h2>一、引言</h2>
+<p>生成式推荐将用户下一次可能交互的商品预测为一个生成任务：先把商品表示成一串离散的语义标识，再根据用户历史，自回归地生成目标商品的标识。标识能否区分商品、保留语义信息，会直接影响后续预测。</p>
+<p>常见的标识构造方法是残差量化：逐层选择码本中的向量，每选出一个就从当前表示中减去，剩余信息交给下一层处理。问题在于，标准做法总是直接减去完整向量，没有考虑当前表示在该方向上实际包含多少信息。这可能让后续层重复编码相同方向的信息。</p>
+<p>SIGER 从标识构造入手，同时记录选中的码字和对应的投影系数，再将系数离散化，让推荐模型用同一套生成方式预测两类信息。</p>
+<h2>二、核心方法</h2>
+<p>SIGER 接收商品的语义向量，通过多层量化生成商品标识；推荐模型把用户历史转换成这些标识，学习生成下一个商品的标识。关键变化发生在量化阶段：每层不仅选择一个语义方向，还计算当前向量在这个方向上的投影，并用投影更新残差。</p>
+<p><img alt="图1：SIGER 的残差分解、标识构造和推荐流程" src="https://arxiv.org/html/2612.36146v1/pipeline.png" /></p>
+<p>图1左侧对比了两种残差更新方式；中间展示商品向量如何被分解和重建；右侧展示生成的标识如何进入推荐模型。</p>
+<h3>从直接减码字，改为减去投影</h3>
+<p>设当前待量化的残差为 $\bm v_l$，第 $l$ 层码本中的候选向量为 $\bm e_l^k$。标准残差量化选择距离最近的码字，并直接将它减去：</p>
+$$
+c_l=\arg\min_k\|\bm v_l-\bm e_l^k\|^2,\qquad
+\bm v_{l+1}=\bm v_l-\bm e_l^{c_l}.
+$$
+
+<p>这相当于固定使用系数 1，更新后的残差不一定与选中的码字正交，因此下一层仍可能遇到该方向上的信息。</p>
+<p><strong>尺度感知残差量化</strong>（SRQ）先为每个候选码字计算投影系数 $\lambda_l^k$，再选择投影后残差最小的码字：</p>
+$$
+\lambda_l^k=\frac{\langle\bm v_l,\bm e_l^k\rangle}{\|\bm e_l^k\|^2},\qquad
+c_l=\arg\min_k\|\bm v_l-\lambda_l^k\bm e_l^k\|^2,\qquad
+\bm v_{l+1}=\bm v_l-\lambda_l^{c_l}\bm e_l^{c_l}.
+$$
+
+<p>这一步保留了码字编号和投影系数，使当前更新后的残差与所选码字正交，且在该码字方向上达到最小残差。系数也可以为负；这里的正交性针对<strong>当前层的连续投影</strong>，不代表所有层的码字彼此正交。</p>
+<p>将 SRQ 用于基于变分自编码器的量化器，就得到 <strong>SRQ-VAE</strong>。它用各层的缩放码字之和重建商品表示，并同时训练编码器与码本。其目标沿用重建误差和量化误差的组合，其中 $\operatorname{sg}$ 表示停止梯度，$\beta$ 控制两项量化损失的权重：</p>
+$$
+\mathcal L_{\text{Token}}
+=\|\bm z-\tilde{\bm z}\|^2+
+\sum_{l=1}^{L}\left(
+\|\operatorname{sg}(\bm v_l)-\lambda_l\bm e_l^{c_l}\|^2+
+\beta\|\bm v_l-\operatorname{sg}(\lambda_l\bm e_l^{c_l})\|^2
+\right).
+$$
+
+<p>重建项要求量化结果保留商品语义，两项量化损失则分别约束码字与待量化表示；离散选择使用直通估计器传递梯度。</p>
+<h3>把连续系数变成可生成的标识</h3>
+<p>投影系数是连续值，而推荐模型输出的是离散 token。SIGER 按量化层分别统计商品目录中的系数分布，用分位数将系数划分为 $B$ 个区间。设 $\tau_{l,k}$ 是第 $l$ 层的区间边界，系数所属的桶编号为：</p>
+$$
+b_l=Q_l(\lambda_l)
+=\#\{k:\lambda_l\geq\tau_{l,k}\}\in\{0,\ldots,B-1\}.
+$$
+
+<p>分位数划分使每个桶大致包含相近数量的商品，并在系数集中的位置放置更密的边界；桶内系数均值可用于近似恢复连续值。</p>
+<p>最终标识先排列各层码字编号，再排列对应的桶编号：</p>
+$$
+\operatorname{SIGER\text{-}ID}=(c_1,\ldots,c_L,b_1,\ldots,b_L).
+$$
+
+<p>因此，一个 $L$ 层商品标识包含 $2L$ 个离散 token，推荐模型无需增加单独的系数回归头。</p>
+<p>训练时，用户历史商品被展开成标识序列 $X$，目标商品标识记为 $\bm t^*$。模型依次预测每个位置，并使用统一的交叉熵目标：</p>
+$$
+\mathcal L_{\text{CE}}
+=-\sum_{j=1}^{2L}\log P(t_j=t_j^*\mid \bm t_{<j},X).
+$$
+
+<p>该目标同时训练码字和系数桶的预测；推理时通过约束束搜索生成目录中的有效标识，再匹配商品。系数桶能减少标识碰撞，但离散化会损失精度，额外 token 也会增加序列长度和完整预测的难度。</p>
+<h3>接入不同训练方式</h3>
+<p>在<strong>两阶段训练</strong>中，量化器先构造商品标识，推荐模型再独立学习生成标识。SIGER 也可用于量化器与推荐模型的联合训练：码字选择由硬选择放松为概率分配，概率根据缩放码字与残差的距离计算，使推荐目标能够参与优化；系数桶编号仍按固定边界确定。</p>
+<p>在大语言模型后训练设置中，SIGER 替换原有商品标识，模型先通过监督微调学习生成目标标识，再用强化学习调整推荐结果。强化学习阶段从有效候选商品中获取反馈，奖励同时考虑命中真实商品和候选排名，没有为系数桶额外设计奖励。</p>
+<h2>三、实验</h2>
+<p>实验均为离线的下一商品预测。两阶段设置固定推荐骨干、比较不同标识构造方法；联合训练和大语言模型设置则分别沿用对应基线的实验流程。</p>
+<p>首先需要验证的是，投影更新是否真的改变了残差和码本。Beauty、Toys 和 Sports 上，标准 RQ-VAE 各层的残差与所选码字的平均绝对余弦相似度约为 0.15～0.26；SRQ-VAE 的当前层连续残差则按构造与所选码字正交。</p>
+<p><img alt="图3：RQ-VAE 与 SRQ-VAE 的码字方向和使用情况" src="https://arxiv.org/html/2612.36146v1/fig5_codebook_pca_usage_vertical_half.svg" /></p>
+<p>图3显示，Beauty 第一层的 RQ-VAE 使用了 256 个码字中的 158 个，SRQ-VAE 则全部使用；使用分布的熵从 6.97 提高到 7.73，说明码字使用更加均匀。</p>
+<p>标识碰撞指多个商品得到相同标识，会影响按标识区分商品。Beauty 上，仅使用 SRQ-VAE 码字时，碰撞率已从 RQ-VAE 的 5.26% 降到 2.99%；加入 32 个系数桶后降到 0.207%。图2还展示了不同桶数量下的碰撞率与系数量化误差。</p>
+<p><img alt="图2：不同系数桶数量下的标识碰撞率与量化误差" src="https://arxiv.org/html/2612.36146v1/fig_paper_combined_tradeoff_1x3_v3.svg" /></p>
+<p>推荐效果验证了标识质量的价值，也显示更长标识未必总是更好。Recall@5 衡量真实下一商品是否出现在前 5 个结果中：在 Toys 的两阶段实验里，三层 RK-Means 的 Recall@5 为 0.0376，两层 SRQ-VAE 为 0.0412，相对提升 9.6%；这一对比同时涉及量化方法和层数变化。</p>
+<p>消融中，两层 SRQ-VAE 加入系数 token 后，Beauty 的 Recall@5 从仅用码字的 0.0415 提高到 0.0444；但三层设置下，增加系数 token 并非始终提升效果。这说明降低碰撞与增加生成难度之间需要权衡。</p>
+<p>在联合训练的 Beauty 实验中，最佳 SIGER 变体的 NDCG@5 相比 UniGRec 相对提升 2.4%；NDCG 同时考虑命中和结果排序。在使用 Qwen2.5-1.5B-Instruct 的大语言模型设置中，SIGER 在 Office 上取得六项指标的最佳结果，其中 HR@3 相比 MiniOneRec 相对提升 5.9%。</p>
+<p><strong>论文标题</strong>：Scale-aware Identifiers for Generative Recommendation</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.36146.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-22_Scale-aware-Identifiers-for-Generative-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-22_Scale-aware-Identifiers-for-Generative-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
