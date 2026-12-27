@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shared Sparse Semantic IDs for Autoregressive and Parallel Generative Recommendation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">Shared Sparse Semantic IDs for Autoregressive and Parallel Generative Recommendation</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-27</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>华东师大 LARS–NTB：分离稀疏语义ID的选择与排序，离线NDCG@10最高提升7.91%</h1>
+<h2>一、引言</h2>
+<p>生成式推荐通常根据用户交互历史，直接生成下一个物品的标识。与随机物品ID不同，<strong>语义ID</strong>由少量离散 token 组成，相似物品可以共享 token，从而共享训练信号。</p>
+<p>常见的残差量化方法逐层选取码字，用后续码字拟合前面留下的误差。但在 token 数量有限时，多个码字可能反复描述同一属性，挤占其他属性的位置；而且不同层使用独立码本，同一索引在不同位置未必代表相同语义。</p>
+<p><img alt="图1：残差量化中的属性重复与跨位置语义不一致" src="https://arxiv.org/html/2612.41137v1/fig1_motivation.png" /></p>
+<p>LARS–NTB 将语义ID构造拆成两步：先从共享词典中联合选择少量语义向量，再调整这些向量的顺序。前者关注每个物品选哪些信息，后者关注这些信息如何组织成生成目标。</p>
+<h2>二、核心方法</h2>
+<p>方法的输入是物品的内容向量和训练集中的目标物品频次，输出是每个物品最多含三个语义 token 的有序ID。选 token 使用内容向量；调整顺序时才引入训练频次。生成模型随后使用预先构造好的ID，不需要在线执行稀疏编码。</p>
+<p><img alt="图2：LARS选择共享语义向量，NTB调整顺序后供生成模型使用" src="https://arxiv.org/html/2612.41137v1/fig2_framework.svg" /></p>
+<h3>从共享词典中联合选择语义</h3>
+<p>LARS 先把物品内容向量归一化，再用球面 K-means 构造一个共享词典。词典中的每个向量称为<strong>原子</strong>，其索引就是候选 token。无论原子出现在ID的哪个位置，同一索引都对应同一个向量。</p>
+<p>对于物品归一化后的向量 $\bar{x}_i$，LARS 用词典矩阵 $D$ 中少量原子的加权和来近似它。系数 $\alpha$ 通过 Lasso 联合估计，$\lambda$ 控制稀疏程度：</p>
+$$
+\alpha_i^\star\in\arg\min_{\alpha}
+\left\{\frac{1}{2}\|\bar{x}_i-D\alpha\|_2^2+\lambda\|\alpha\|_1\right\}.
+$$
+
+<p>这个目标同时考虑重构误差和非零系数的数量倾向：如果两个相关原子解释了大量相同信息，Lasso 在一定条件下可能压掉其中一个，为其他信息留下位置。</p>
+<p>这不是“相似原子一定只选一个”的保证，结果仍取决于相关程度和正则化条件。求解完成后，方法从系数绝对值超过阈值 $\varepsilon$ 的原子中，最多保留三个最大的：</p>
+$$
+S_i=\operatorname{Top}_{B}\{k:|\alpha_{i,k}^{\star}|>\varepsilon\},\qquad B=3.
+$$
+
+<p>这里的 $S_i$ 是最终选中的原子索引集合；先求稀疏解、再截取 Top-3，意味着截取可能改变完整稀疏解的重构结果。</p>
+<p>初始ID按系数绝对值从大到小排列。<strong>生成模型接收的是索引，不接收系数</strong>，因此不同物品即使系数不同，也可能得到相同语义ID；系数的正负也不会保留在 token 中。</p>
+<h3>固定语义集合，调整生成顺序</h3>
+<p>共享词典带来一个可利用的性质：选中原子及其系数后，只要两者一起交换位置，加权和就不变。对任意排列 $\pi$：</p>
+$$
+\hat{x}_i=\sum_{j=1}^{m_i}\alpha_{i,k_{i,j}}^\star d_{k_{i,j}}
+=\sum_{j=1}^{m_i}\alpha_{i,k_{i,\pi(j)}}^\star d_{k_{i,\pi(j)}}.
+$$
+
+<p>这保证的是选中集合及其加权重构不变，并不保证生成模型对不同顺序给出相同分数。</p>
+<p>顺序对自回归生成尤其重要：若大量高频物品共享前两个 token，模型就要在同一条前缀分支下区分它们。<strong>NTB</strong> 因此保留第一个、也就是初始排序中权重最大的 token，只考虑交换后两个 token。</p>
+<p>设后两个 token 的系数分别为 $\alpha_{i,a}^{\star}$ 和 $\alpha_{i,b}^{\star}$，只有它们的绝对值足够接近时才允许交换：</p>
+$$
+r_i=\frac{\min\{|\alpha_{i,a}^{\star}|,|\alpha_{i,b}^{\star}|\}}
+{\max\{|\alpha_{i,a}^{\star}|,|\alpha_{i,b}^{\star}|\}}\geq\rho.
+$$
+
+<p>阈值 $\rho$ 限制交换对原始重要性排序的改变；不足三个原子的ID保持原顺序。</p>
+<p>是否真的交换，还要看分支负载。每个物品的权重为 $w_i=1+n_i$，其中 $n_i$ 是该物品在完整训练序列中作为预测目标的次数，不含验证和测试数据。令 $W_s(g,t)$ 表示共享前缀 $(g,t)$ 的物品权重之和，NTB 尝试降低：</p>
+$$
+C_2(s)=\sum_{g,t}W_s(g,t)^2.
+$$
+
+<p>平方项使高负载分支受到更大惩罚，同时权重兼顾目录中的物品数量和训练曝光次数。</p>
+<p>把一个物品从分支 $(g,a)$ 移到 $(g,b)$ 时，设两条分支当前负载分别为 $W_a$、$W_b$，负载目标的变化为：</p>
+$$
+\Delta C_2=2w_i(W_b+w_i-W_a).
+$$
+
+<p>只有 $\Delta C_2<0$ 才接受交换：目标分支虽然较轻，也必须轻到足以容纳该物品，否则移动反而可能加重不均衡。NTB 每次接受交换后立即更新负载，直到一轮没有可接受的交换或达到轮次上限；前者得到单物品允许交换范围内的局部最优。</p>
+<h3>让两类生成器使用同一组ID</h3>
+<p>ID构造完成后，推荐模型学习根据用户历史预测目标物品的 token，训练目标是降低目标 token 的负对数概率。</p>
+<p>自回归模型 <strong>TIGER</strong> 按顺序预测 token，后一个 token 依赖前面已生成的结果；对语义ID相同的物品，它还会追加区分后缀。并行模型 <strong>RPG</strong> 则直接从历史预测三个位置，并按各位置的 token 概率对候选物品评分，不使用该后缀。</p>
+<p>因此，NTB 对两类模型的影响不完全相同：TIGER 的前缀分支发生变化；RPG 中，交换会改变各预测头需要学习的目标，也可能影响候选搜索。</p>
+<h2>三、实验</h2>
+<p>实验使用 Beauty、Toys 和 MicroLens50K。每位用户倒数第二次交互用于验证，最后一次用于测试；内容向量由冻结的 Sentence-T5-XL 编码。主实验报告五个随机种子的均值。<strong>NDCG@10</strong> 衡量目标物品是否进入前十，并奖励更靠前的排名。</p>
+<p>先看自回归推荐：TIGER 的 beam width 固定为 30，LARS–NTB 在三个数据集上的 NDCG@10 均高于最强外部基线。</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>数据集</th>
+<th style="text-align: right;">最强外部基线</th>
+<th style="text-align: right;">LARS</th>
+<th style="text-align: right;">LARS–NTB</th>
+<th style="text-align: right;">相对最强外部基线提升</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Beauty</td>
+<td style="text-align: right;">3.89%</td>
+<td style="text-align: right;">4.07%</td>
+<td style="text-align: right;">4.15%</td>
+<td style="text-align: right;">6.68%</td>
+</tr>
+<tr>
+<td>Toys</td>
+<td style="text-align: right;">3.74%</td>
+<td style="text-align: right;">3.87%</td>
+<td style="text-align: right;">3.93%</td>
+<td style="text-align: right;">5.08%</td>
+</tr>
+<tr>
+<td>MicroLens50K</td>
+<td style="text-align: right;">2.53%</td>
+<td style="text-align: right;">2.62%</td>
+<td style="text-align: right;">2.73%</td>
+<td style="text-align: right;">7.91%</td>
+</tr>
+</tbody>
+</table></div>
+<p>在并行 RPG 上，LARS–NTB 的 NDCG@10 分别为 3.07%、2.99% 和 2.05%，也均高于对应的最强外部基线。需要注意，共享词典让每个位置都能使用全部 768 个词条，而对照设置的三个独立码本各有 256 个词条；因此，固定词典和 token 预算的消融更适合单独观察原子选择的作用。</p>
+<p>固定 LARS 选出的原子后，NTB 在两个模型、三个数据集上都提高了平均 NDCG@10。在 Beauty 的 TIGER 实验中，NTB 达到 4.15%，高于三种匹配交换次数的随机排序。只看排序结果还无法分离 RPG 中预测头分配和候选搜索各自的贡献。</p>
+<p>语义探测解释了这些ID保留了什么信息。Beauty 的类别预测实验中，每个位置分别用 token 对应的常见类别作预测；LARS 在第二、第三位置的准确率为 94.10% 和 75.34%，RQ-VAE-STE 分别为 40.04% 和 33.26%。由于输入内容本身包含类别文本，这衡量的是类别信息的保留，不等于证明 token 属性互补。</p>
+<p><img alt="图3：Beauty上各位置token的类别预测结果" src="https://arxiv.org/html/2612.41137v1/fig3_category.svg" /></p>
+<p>针对互补性，研究者又用 205 个多属性 Beauty 物品和从商品文本提取的 25 个属性进行探测。Top-1 设置下，LARS 的第三个 token 带来了 7.24 个百分点的新增属性覆盖，Shared Residual 为 3.33 个百分点；这里的百分点是两个百分比数值的直接差。这个结果支持后续 token 带来补充信息，但不意味着整个ID在所有属性指标上都占优。</p>
+<p>最后，长尾案例展示了共享 token 的可能用途：下图中仅出现四次的商品 C，在 LARS 下与较常见商品 A、B 分别共享两个和三个 token。</p>
+<p><img alt="图4：低频商品与较高频商品共享语义token的案例" src="https://arxiv.org/html/2612.41137v1/fig4_longtail.png" /></p>
+<p>在训练中出现过、按论文频次口径筛选的低频物品上，选定检查点的结果也支持这一方向：Toys 的 RPG 实验中，LARS–NTB 的 NDCG@10 为 2.4258%，高于 LARS 的 2.0524% 和 PQ-VAE 的 2.3207%。这一检查点分析不衡量不同运行之间的波动，也不覆盖完全未见过的物品。</p>
+<p><strong>论文标题</strong>：Shared Sparse Semantic IDs for Autoregressive and Parallel Generative Recommendation</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.41137.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-24_Shared-Sparse-Semantic-IDs-for-Autoregressive-and-Parallel-Generative-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-24_Shared-Sparse-Semantic-IDs-for-Autoregressive-and-Parallel-Generative-Recommendation.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
