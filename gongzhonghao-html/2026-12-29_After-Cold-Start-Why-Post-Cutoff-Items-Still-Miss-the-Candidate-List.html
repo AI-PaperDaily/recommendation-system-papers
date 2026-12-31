@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>After Cold Start: Why Post-Cutoff Items Still Miss the Candidate List</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">After Cold Start: Why Post-Cutoff Items Still Miss the Candidate List</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2026-12-31</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>同济大学CT-SSR：分层扩展新物品邻居，MovieLens覆盖率提升4.127pp</h1>
+<h2>一、引言</h2>
+<p>推荐系统的排序模型只能处理进入候选池的物品。对训练结束后才出现的新物品，即使已经积累了不少交互，它也可能始终没有被召回：用户最近接触的物品未必与它有直接关联；即使有关联，它也可能排在邻居列表较深的位置。</p>
+<p>常见的应对方式包括扩大图邻居搜索深度、增加多跳路径，或用近期热门物品补充候选。但候选列表的容量有限，新候选进入后也会与原有物品竞争，召回更多不一定意味着最终返回更多。</p>
+<p>这项工作构建了实验系统 <strong>CT-SSR</strong>，按天回放推荐请求，追踪新物品从候选提出、进入打分池到最终返回的全过程。研究还分别控制邻居扩展的物品类型和候选槽位，分析覆盖收益来自哪里、又以什么为代价。</p>
+<p><img alt="图1：新物品可能位于深层邻居，也可能与近期锚点没有直接边" src="https://arxiv.org/html/2612.45997v1/motivation.svg" /></p>
+<h2>二、核心方法</h2>
+<p>CT-SSR 接收用户近期交互、当天可见的物品及截至前一天的交互图，生成多个候选流，再将候选送入排序模型，最多返回120个不同物品。系统的重点不是提出一个通用部署架构，而是通过控制图遍历和候选槽位，定位新物品遗漏发生的环节。</p>
+<h3>用每日快照追踪新物品</h3>
+<p>研究将训练截止前已出现的物品称为 <strong>Warm 物品</strong>，之后首次出现的称为 <strong>Cold 物品</strong>。物品首次获得正反馈的次日才进入可见目录；同一天的请求都只能使用前一天结束时的历史、计数和图，避免当天后续反馈影响当前推荐。</p>
+<p>评估时，只把用户与物品的首次正反馈作为目标。首次出现当天的 Cold 目标尚不可见，在总体和全部 Cold 指标中记为未命中；可见且不在用户历史中的 Cold 目标则可用于分析检索过程。研究还单独观察此前已有至少20次交互的目标，判断反馈已经积累后，遗漏是否仍然存在。</p>
+<p>对每个目标，$P$、$U$、$R$ 分别表示它是否被候选流提出、是否进入打分池、是否进入最终列表，三者满足 $R\leq U\leq P$。未命中可以拆成：</p>
+$$
+1-R=(1-P)+(P-U)+(U-R).
+$$
+
+<p>这把遗漏归到首次失败的阶段：没有被提出、提出后未进入打分池，或进入打分池后仍排在返回范围之外。</p>
+<h3>三路候选与条件触发的两跳路径</h3>
+<p>语义流根据用户近期物品的文本向量检索相似物品；图召回则从最近交互篮子中选取锚点，读取每个锚点的前32个出边邻居，再分成 Warm 和 Cold 两路。三路按各自配额填充核心候选，不足时由剩余候选补齐。</p>
+<p><img alt="图2：CT-SSR的三路候选、条件两跳及固定槽位比较" src="https://arxiv.org/html/2612.45997v1/fig1_mechanism_pipeline.svg" /></p>
+<p>图2上半部分展示了两跳触发过程：当去掉语义流头部重复项后，直接 Cold 候选数 $d$ 小于 $\min(15,k_C)$，系统才尝试通过 Warm 物品寻找更多 Cold 候选，其中 $k_C$ 是 Cold 配额。即使仍有空槽，只要达到该触发门槛，也不会继续遍历两跳。</p>
+<p>具体而言，系统从锚点的前32个邻居中选择符合历史交互要求的 Warm 物品作为桥，再读取桥的 Cold 邻居。一个 Cold 终点可能由多座桥到达；其两跳得分累加各条路径的贡献，并用桥的 Cold 邻居总数抑制枢纽节点：</p>
+$$
+s_2(u,c)=\sum_{b\in B_u(c)}
+\frac{\pi_u(b)\,s_t(b,c)}{\ln(1+D_t^C(b))}.
+$$
+
+<p>其中，$\pi_u(b)$ 表示用户近期锚点对桥 $b$ 的支持，$s_t(b,c)$ 是桥到终点的边权，$D_t^C(b)$ 是桥的 Cold 邻居数；得分越高的未见终点越先追加到 Cold 流。</p>
+<p>候选经过配额填充、去重和扩展后，最多240个进入打分池。系统使用 LambdaMART 学习排序：核心模型使用语义分数、图信号、物品频次等特征，联合模型再加入路径分数等特征。模型以历史请求中的正负候选训练，并在验证集上选择排序设置；这使实验能够观察候选变化如何影响最终排名。</p>
+<h3>用固定槽位比较路径与热门物品</h3>
+<p>两跳路径有价值，并不意味着它比任何替代候选都好。为单独比较候选来源，另一组实验保留关闭两跳时排序结果的前 $120-q$ 项，只改变末尾 $q$ 个 Cold 槽位，不再重新排序：</p>
+$$
+q=(k_C-d)\,\mathbf{1}\{d<\min(15,k_C)\}.
+$$
+
+<p>也就是说，只有直接 Cold 候选不足以触发两跳时，实验才为相应的 Cold 缺口比较不同填充来源。</p>
+<p>填充来源有三种：当前用户的两跳路径、过去30个完整自然日内的 Cold 物品热度，以及匹配用户的路径；路径不足时使用热度补齐。图2下半部分用保留前117项、替换末尾3项作示例。固定前缀保证各策略的前部排名不变，也意味着这组实验只能比较末尾槽位覆盖，不能检验 NDCG@10 的变化。</p>
+<h2>三、实验</h2>
+<p>实验回放了六个领域的575,488次请求。覆盖率 Cov@120 衡量目标是否出现在最终前120个不同物品中；策略比较通常先计算每位用户的命中比例，再对用户平均。下文的 <strong>pp</strong> 表示百分点差值，而非相对百分比增幅。</p>
+<p>首先看遗漏发生在哪里。在深度32、开启两跳时，此前已有至少20次交互的148,869个 Cold 目标事件中，54.62%未进入最终列表；这些遗漏中，97.49%在候选阶段就没有被任何流提出。仅靠重排已有候选，无法找回这些目标。</p>
+<p><img alt="图3：高交互Cold目标的遗漏率、未提出比例与直接边位置" src="https://arxiv.org/html/2612.45997v1/fig2_support_buckets_tradeoff.svg" /></p>
+<p>图3显示，不同领域需要解决的问题并不相同。Steam 和 MovieLens 的遗漏目标中，分别有76.7%和84.3%的最佳直接边排在64名之后；四个 Amazon 类目则有89.4%—93.2%的遗漏目标，与近期锚点之间根本没有直接边。前者可能受邻居截断影响，后者仅加深直接搜索仍无法建立路线。</p>
+<p>既然深层有边，扩大读取范围是否足够？在保持排序器、触发条件和桥选择不变时，将直接深度从32扩到64，Steam 的高交互 Cold 目标进入打分池的用户平均覆盖率提高1.043pp，最终 Cov@120 却下降4.825pp。</p>
+<p><img alt="图4：扩大邻居深度后，Steam打分池覆盖提高而最终覆盖下降" src="https://arxiv.org/html/2612.45997v1/04_depth.svg" /></p>
+<p>图4揭示了竞争过程：Steam 原先命中的4,330个目标中，4,211个仍在打分池里，但平均排名从98.04降到141.25。对排在这些目标之前、且只存在于深层候选池的物品配对分析后，98.90%的配对涉及原始邻居排名33—64的 Warm 物品。搜索更深不仅改变了谁能进入打分池，也改变了有限返回位置的竞争。</p>
+<p>为了区分扩展对象，事后实验只在原始排名33—64处，分别加入 Cold、Warm 或两类邻居。与不加入深层邻居相比，只加入 Cold 邻居使六个领域的高交互 Cold 目标用户平均 Cov@120 提高0.393—4.127pp；在此基础上再加入 Warm 邻居，覆盖率下降0.261—6.062pp。MovieLens 上两步分别为 <strong>+4.127pp</strong> 和 <strong>-4.006pp</strong>。Steam 上，仅扩展 Cold 邻居找回了全量扩展时损失的4,330个原有命中中的4,281个。</p>
+<p>这种选择同样有代价：与不扩展相比，仅扩展 Cold 邻居时，六个领域的 Warm 目标 NDCG@10 点估计均下降。上述选择性扩展沿用原有触发条件和排序器，属于复用测试窗口的事后分析；对全量扩展重训排序器也未得到简单的一致结论，Steam 的结果还受到可训练请求组选择的影响。</p>
+<p>最后比较同样槽位中放什么。固定前缀实验纳入全部符合条件的 Cold 目标，而不只看至少20次交互的目标。在唯一局部预先指定的 Industrial 比较中，个人路径的用户平均 Cov@120 为5.548%，近期热度为7.441%，热度高出 <strong>1.8921pp</strong>，95%置信区间为[1.4813，2.3071]pp。</p>
+<p><img alt="图5：固定槽位下个人路径、匹配用户路径与近期热度的覆盖比较" src="https://arxiv.org/html/2612.45997v1/05_donors.svg" /></p>
+<p>热度领先不等于路径没有个性化信息：在匹配用户、控制路径数量的事后比较中，个人路径在六个领域都优于匹配用户路径；但近期热度的覆盖点估计仍均高于个人路径。允许不同来源分别训练排序器后，热度在六个领域的 Cold 覆盖率也都更高；总体 NDCG@10 则并非同向，例如 Steam 的路径方案领先，而 MovieLens、Video Games 和 CDs &amp; Vinyl 的热度方案领先。</p>
+<p><strong>论文标题</strong>：After Cold Start: Why Post-Cutoff Items Still Miss the Candidate List</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.45997.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-29_After-Cold-Start-Why-Post-Cutoff-Items-Still-Miss-the-Candidate-List.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-29_After-Cold-Start-Why-Post-Cutoff-Items-Still-Miss-the-Candidate-List.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
