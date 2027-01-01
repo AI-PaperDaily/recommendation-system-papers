@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>From Pretrained LLMs to Industrial Generative Retrieval: Adaptation, Personalization, and Efficiency</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">From Pretrained LLMs to Industrial Generative Retrieval: Adaptation, Personalization, and Efficiency</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2027-01-01</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>快手KAD：联合优化大模型生成式召回，电商广告收入+2.23%</h1>
+<h2>一、引言</h2>
+<p>在广告推荐中，召回负责从海量广告里筛选候选，交给后续排序。生成式召回把广告表示为短的语义标识符，让模型根据用户上下文直接生成候选标识符。预训练大模型具备文本理解能力，但并不知道新标识符对应什么商品，也未必理解用户会点击哪些广告。</p>
+<p>将大模型用于工业召回还有两道难题：用户画像很长，直接放进输入会增加推理开销；召回又需要一次生成大量候选，宽束搜索会占用可观的解码状态内存。快手提出的<strong>KAD</strong>把模型适配、画像利用和候选生成放在同一条链路中设计，并通过近线预计算避开线上请求的实时推理开销。</p>
+<h2>二、核心方法</h2>
+<p>KAD接收用户近期广告互动、购物行为和全局画像，输出一组候选广告。模型先学习标识符与广告内容的关系，再根据用户行为学习预测下一条互动广告；生成候选时，系统将标识符映射回广告并缓存，供线上过滤和排序使用。</p>
+<p><img alt="图1：KAD的训练、画像融合与近线召回流程" src="https://arxiv.org/html/2612.48404v1/pipeline.svg" /></p>
+<h3>从认识标识符到预测用户行为</h3>
+<p>广告的<strong>语义标识符（SID）</strong>由多个离散token组成。模型虽然能读懂广告描述，却无法天然知道某个新SID指向哪条广告。如果直接用用户行为训练，它必须同时猜测SID的含义和用户偏好。</p>
+<p>因此，KAD先做多任务持续预训练：将广告的三层SID $s_i$ 与视频、商品描述 $t_i$ 配对，分别训练“描述生成SID”和“SID生成描述”：</p>
+$$\ell_{\theta}(s_i\mid t_i)\quad\text{和}\quad\ell_{\theta}(t_i\mid s_i)$$
+
+<p>这两项自回归损失分别帮助模型生成目标SID，以及理解历史行为中出现的SID。</p>
+<p>训练还混合用户SID、领域文本等监督和通用语言样本。为减少领域学习对原有能力的干扰，<strong>WideTuning</strong>在部分前馈网络（FFN）中增加可训练通道，并在这一阶段冻结原模型参数。对输入隐藏状态 $h$，扩展后的计算可写为：</p>
+$$f(h)=f_{\mathrm{orig}}(h)+W'_d\!\left[\operatorname{SiLU}(W'_g h)\odot W'_u h\right]$$
+
+<p>其中第一项是原有FFN计算，第二项由新增通道产生，让模型在保留原计算分支的同时学习广告和SID关联。</p>
+<p>参考配置在最后17层FFN各增加64个通道，并训练新增SID词表对应的参数。推理时，新旧通道可以合并为一个加宽的FFN。冻结原参数不等于输出完全不变：新增通道仍会改变后续隐藏状态，通用能力是否保留需要实验验证。</p>
+<p>完成适配后，模型进入召回监督微调。训练样本以用户互动上下文 $x_u$ 为输入，以用户接下来互动广告的SID为目标；此时更新全部模型参数：</p>
+$$p_{\theta}(s_i\mid x_u)=\prod_{k=1}^{K_i}p_{\theta}(s_{i,k}\mid x_u,s_{i,<k})$$
+
+<p>这个目标要求模型根据用户上下文和已生成的前缀，逐层预测目标广告的SID。</p>
+<h3>让不同候选动态读取用户画像</h3>
+<p>近期行为不一定覆盖长期兴趣，但把完整画像放进提示词会拉长输入。KAD先用独立编码器 $E$ 离线编码画像 $b_u$，再通过可训练适配器 $A_\theta$ 将其转换为四个连续向量，即<strong>软token</strong>：</p>
+$$Z_u=A_\theta(E(b_u))=[z_{u,1},\ldots,z_{u,M}]^\top$$
+
+<p>这些向量保留在输入序列之外，供模型在中间层读取，因此不会直接增加提示词长度。</p>
+<p>同一用户可能对多类商品感兴趣，不同SID候选也可能需要不同的画像信息。<strong>InterGate</strong>先把当前位置的隐藏状态 $h_t$ 和每个画像向量 $z_{u,j}$ 投影到较小空间；再用两者及其逐元素乘积、差值计算独立门控：</p>
+$$
+\begin{aligned}
+p_{u,j}&=W_p\operatorname{RMSNorm}(z_{u,j}),\quad
+q_t=W_h\operatorname{RMSNorm}(h_t),\\
+g_{t,j}&=\sigma\!\left(\operatorname{MLP}
+([p_{u,j}\|q_t\|p_{u,j}\odot q_t\||p_{u,j}-q_t|])\right),\\
+\tilde h_t&=h_t+\frac{\gamma}{M}\sum_{j=1}^{M}g_{t,j}z_{u,j}.
+\end{aligned}
+$$
+
+<p>门控决定每个完整画像向量加入隐藏状态的强度，$\gamma$ 控制残差规模；独立的sigmoid门允许模型同时使用多个画像向量，也能整体压低画像贡献。</p>
+<p>读取历史时，模型可以结合画像理解行为；生成SID时，随着候选前缀分叉，各路径又能根据当前状态重新加权画像。</p>
+<h3>用短后缀重算换取宽束搜索内存</h3>
+<p>召回需要生成一批候选，通常要使用较宽的<strong>束搜索</strong>。同一用户的候选共享长上下文，却只在两三个SID token上分叉。如果为每条路径长期保存独立的循环状态，内存会随束宽增长。</p>
+<p><strong>GRBeam</strong>保留每个请求的一份只读上下文预计算状态 $C_u^{(0)}$，以及各候选的token历史和分数；需要下一步预测时，从共享状态重新计算该候选的短SID后缀：</p>
+$$\boldsymbol{\ell}_{u,b}^{(t+1)}
+=F_\theta\!\left(s_{u,b,1:t};C_u^{(0)}\right),\qquad 1\leq t<L$$
+
+<p>这里 $s_{u,b,1:t}$ 是候选路径已生成的后缀，输出是下一token的分数；代价是重复少量计算，收益是不必跨解码步保存每条路径的层状态。</p>
+<p>对于三层SID，共享首token的候选还可以复用对应计算；共享上下文的注意力数据也可在束之间复用。库存前缀树负责屏蔽不能通向有效SID的分支。生产版本使用仅含SID词的输出头，再屏蔽非法分支，因此跨父路径的分数可能不同于全词表归一化的结果。生成完成后，候选广告列表进入近线缓存。</p>
+<h2>三、实验</h2>
+<p>先看模型是否真正学会SID。以广告标题生成SID时，<strong>L1-2 Hit@128</strong>衡量前128个候选中是否有一个匹配目标SID的前两层。WideTuning达到0.174，高于全参数微调的0.117；但实验未提供匹配训练预算和方差估计，不能据此视为严格受控比较。</p>
+<p>对新增通道输出做缩放也显示，它们承载了召回所需的信息：在384条广告描述上，关闭新增分支仅得到1次两层命中，使用训练得到的强度则有136次命中。通用能力并非全部无损，例如C-Eval从原模型的0.494降至0.451。</p>
+<p><img alt="图2：WideTuning新增分支的输出强度与模型表现" src="https://arxiv.org/html/2612.48404v1/widetuning_strength.svg" /></p>
+<p>在另一组用户召回实验中，完整SID的Hit@128从直接监督微调的0.110，提升到双向SID—文本预训练后的0.197；使用完整预训练数据混合后达到0.304。这支持分阶段监督的作用，但不能单独归因于WideTuning或某一种数据。</p>
+<p>画像实验比较的是完整SID命中率和单GPU吞吐量。不使用长画像时，Hit@128为0.288；直接输入平均409.1个画像文本token后升至0.301，吞吐量从85.13降至52.43请求/秒。使用四个软token做静态残差融合时，命中率为0.327；换成InterGate后升至0.335，吞吐量从82.95降至79.92请求/秒。</p>
+<p>推理测试使用单GPU、每批32条长度为500 token的合成提示词、每请求256条束。在两层SID任务中，跨五种模型规模，GRBeam比所测OneLA配置少占30%—44%的峰值显存，吞吐量最多低1.2%。三层SID会增加重算：在0.8B模型上，GRBeam使用5.73 GiB、吞吐134.8请求/秒，OneLA分别为9.11 GiB和144.3请求/秒。</p>
+<p><img alt="图3：不同模型规模下SID生成的吞吐量与峰值显存" src="https://arxiv.org/html/2612.48404v1/h200-sid-levels-web.svg" /></p>
+<p>在线上，快手电商广告场景进行了持续数周的A/B测试，实验流量为10%，约覆盖4000多万用户。相对各自对照组，整体收入提升<strong>2.23%</strong>，订单支付率提升<strong>2.68%</strong>；低活跃用户的对应提升分别为3.18%和4.71%。测试后，KAD已在这些场景全量部署。</p>
+<p><strong>论文标题</strong>：From Pretrained LLMs to Industrial Generative Retrieval: Adaptation, Personalization, and Efficiency</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.48404.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-30_From-Pretrained-LLMs-to-Industrial-Generative-Retrieval-Adaptation-Personalization-and-Efficiency.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-30_From-Pretrained-LLMs-to-Industrial-Generative-Retrieval-Adaptation-Personalization-and-Efficiency.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
