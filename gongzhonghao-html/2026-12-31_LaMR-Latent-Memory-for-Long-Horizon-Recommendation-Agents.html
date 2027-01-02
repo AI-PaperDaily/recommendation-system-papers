@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaMR: Latent Memory for Long-Horizon Recommendation Agents</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --accent: #f59e0b;
+            --bg-start: #ffffff;
+            --bg-end: #f8fafc;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-light: #94a3b8;
+            --card-bg: #ffffff;
+            --card-bg-light: #f1f5f9;
+            --border: rgba(148, 163, 184, 0.3);
+            --code-bg: rgba(99, 102, 241, 0.08);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            line-height: 1.8;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-bottom: 32px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-link:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateX(-4px);
+        }
+        
+        .back-link::before {
+            content: '←';
+            font-size: 1.1rem;
+        }
+        
+        .article-header {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .article-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+        }
+        
+        .header-content {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .platform-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+        
+        .article-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1.4;
+            margin-bottom: 16px;
+        }
+        
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .article-content {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 48px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-content h1 {
+            font-size: 1.6rem;
+            color: #1e293b;
+            margin: 40px 0 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid transparent;
+            border-image: linear-gradient(90deg, var(--primary), transparent) 1;
+        }
+        
+        .article-content h2 {
+            font-size: 1.35rem;
+            color: #1e293b;
+            margin: 32px 0 16px;
+            padding-left: 16px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .article-content h3 {
+            font-size: 1.15rem;
+            color: #6366f1;
+            margin: 28px 0 12px;
+            padding-left: 12px;
+            border-left: 3px solid var(--secondary);
+        }
+        
+        .article-content h4 {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+        
+        .article-content p {
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul, .article-content ol {
+            margin: 20px 0;
+            padding-left: 28px;
+        }
+        
+        .article-content li {
+            margin-bottom: 10px;
+            color: var(--text-primary);
+        }
+        
+        .article-content ul li::marker {
+            color: var(--primary);
+        }
+        
+        .article-content ol li::marker {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .article-content code {
+            background: var(--code-bg);
+            color: #4f46e5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.88em;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+        
+        .article-content pre {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+        
+        .article-content pre::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: #f1f5f9;
+            border-radius: 16px 16px 0 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .article-content pre code {
+            background: transparent;
+            padding: 0;
+            border: none;
+            color: #1e293b;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        
+        .article-content blockquote {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+            border-left: 4px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+            padding: 20px 24px;
+            margin: 24px 0;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+        
+        .article-content blockquote p {
+            margin-bottom: 0;
+        }
+        
+        .article-content .table-wrapper {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        
+        .article-content table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+        
+        .article-content th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white !important;
+            padding: 16px 20px;
+            text-align: left !important;
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        
+        .article-content td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+            text-align: left !important;
+            font-size: 0.95rem;
+        }
+        
+        .article-content tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .article-content tr:nth-child(even) {
+            background: #f8fafc;
+        }
+        
+        .article-content tr:hover {
+            background: rgba(99, 102, 241, 0.05);
+        }
+        
+        .article-content th,
+        .article-content td {
+            border-right: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        
+        .article-content th:last-child,
+        .article-content td:last-child {
+            border-right: none;
+        }
+        
+        .article-content a {
+            color: #6366f1;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .article-content a:hover {
+            color: #4f46e5;
+            border-bottom-color: #6366f1;
+        }
+        
+        .article-content hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            margin: 40px 0;
+        }
+        
+        .article-content img {
+            max-width: 100%;
+            max-height: 600px;
+            width: auto;
+            height: auto;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            object-fit: contain;
+            display: block;
+        }
+        
+        .article-content strong {
+            color: #1e293b;
+            font-weight: 600;
+        }
+        
+        .article-content em {
+            color: #8b5cf6;
+        }
+        
+        .highlight {
+            background: rgba(99, 102, 241, 0.08) !important;
+            border-radius: 12px;
+        }
+        
+        .article-links {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 32px 48px;
+            margin-top: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .article-links h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .links-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+        
+        .link-item:hover {
+            background: #f1f5f9;
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+        
+        .link-icon {
+            font-size: 1.2rem;
+        }
+        
+        .link-text {
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content, .article-links {
+                padding: 28px 24px;
+            }
+            
+            .links-grid {
+                flex-direction: column;
+            }
+            
+            .link-item {
+                justify-content: center;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 16px;
+            }
+            
+            .article-header, .article-content {
+                padding: 28px 24px;
+            }
+            
+            .article-title {
+                font-size: 1.6rem;
+            }
+            
+            .header-content {
+                flex-direction: column;
+            }
+            
+            .article-meta {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-link">
+            ← 返回首页
+        </a>
+        
+        <header class="article-header">
+            <div class="header-content">
+                <span class="platform-badge">📝 公众号深度解读</span>
+            </div>
+            <h1 class="article-title">LaMR: Latent Memory for Long-Horizon Recommendation Agents</h1>
+            <div class="article-meta">
+                <span class="meta-item">📅 2027-01-02</span>
+            </div>
+        </header>
+        
+        <article class="article-content">
+            <h1>香港理工大学LaMR：用连续用户记忆压缩推荐历史，Goodreads离线H@1达0.5498</h1>
+<h2>一、引言</h2>
+<p>长期服务用户的推荐智能体，需要不断吸收新的交互记录，并结合当前指令，从候选物品中选出合适的结果。随着历史增长，每次请求都让大语言模型重读完整记录，会带来越来越高的计算开销。</p>
+<p>一种常见做法是把历史整理成自然语言记忆，之后定期用模型改写。但文本改写需要额外生成，推荐反馈也难以直接穿过离散文本来优化记忆；而且，用户行为中有些协同关系未必能被文字充分表达。</p>
+<p>香港理工大学提出的 <strong>LaMR</strong> 将用户记忆保留为模型内部的连续状态：新交互到来时直接更新状态，请求到来时结合用户指令和候选物品打分，不必先生成一段文本记忆。在Goodreads的离线候选排序实验中，LaMR的H@1达到0.5498。</p>
+<h2>二、核心方法</h2>
+<p>LaMR接收用户按时间排列的交互、当前自然语言指令和候选物品，输出候选排序。它先把每个物品转为融合文本与协同信息的连续表示，再把历史分块压入固定大小的用户状态。排序时，大模型负责结合指令理解用户，另一条轻量匹配路径则从历史物品中补充细粒度线索。</p>
+<p><img alt="图2：LaMR的物品编码、记忆更新、读取与训练流程" src="https://arxiv.org/html/2612.50101v1/lamr_framework_v5.png" /></p>
+<p>图2从左到右展示了这条链路：物品编码既送入记忆更新，也供后续历史匹配；训练阶段则用后续交互监督多个中间状态。</p>
+<h3>把物品写成兼顾语义与协同的连续表示</h3>
+<p>仅靠物品文本，可以覆盖没有交互记录的冷启动物品，却可能漏掉文本难以解释的共同消费模式；只用协同表示，又无法直接表示新物品。</p>
+<p>LaMR使用<strong>语义—协同码本</strong>（SCC）融合两类信息。它接收冻结的文本语义向量，以及由LightGCN得到的物品协同向量；训练时随机遮住部分有交互物品的协同向量，仍要求表示重建两种信息，使纯文本路径也能学习协同先验。冷启动物品使用这条文本路径。</p>
+<p>具体编码时，每个物品经过四个并行分支。每个分支用输入特征与可学习码本计算余弦相似度，再对码本向量做软加权；其中$\hat{\mathbf z}_j^k$是物品$j$在分支$k$的投影，$\tilde{\mathcal C}^k$是归一化后的码本，$\tau_c$控制权重分布：</p>
+$$
+\boldsymbol{\pi}^{k}_{j}=
+\operatorname{Softmax}\!\left(
+\frac{[\operatorname{sim}(\hat{\mathbf z}^{k}_{j},\mathbf c^{k}_{n})]_{n=1}^{N_e}}{\tau_c}
+\right),\qquad
+\mathbf z^{k}_{j}
+=\|\hat{\mathbf z}^{k}_{j}\|_2(\boldsymbol{\pi}^{k}_{j})^\top\tilde{\mathcal C}^{k}.
+$$
+
+<p>这让每个物品得到四个连续编码，而不是被硬分配到单一码本索引；四个编码投影后供大模型使用，平均并归一化后的编码则供历史匹配使用。</p>
+<p>码本训练完成后被冻结。正式训练记忆前，LaMR还让模型根据物品编码生成标题等短字段，帮助连续编码与语言模型对齐。</p>
+<h3>分块更新记忆，并用历史匹配补足细节</h3>
+<p>物品编码准备好后，<strong>循环记忆更新</strong>（RMU）按时间把历史分块。每次更新把旧状态、新一块物品编码和可学习的记忆槽位送入大模型，取槽位位置的末层隐藏状态作为新记忆。设$\mathbf X^{(t)}$是第$t$块物品编码，$\mathbf P$是记忆槽位，$\mathbf E$负责把旧状态映射回模型输入空间：</p>
+$$
+\mathbf m^t=
+f_{\theta_0+\Delta\theta}
+\left(
+[\mathbf E(\mathbf m^{t-1});\mathbf X^{(t)};\mathbf P]
+\right)_{\mathcal I_{\mathrm p}}.
+$$
+
+<p>这次更新只需一次前向计算，不生成文字，也不依赖当前请求的指令，因此同一状态可以被后续请求复用。实验配置中，每3个物品触发一次更新，状态包含8个槽位；不足一块的最近交互作为尾部保留。</p>
+<p>请求到来时，大模型读取固定大小的状态、未压缩尾部和用户指令，得到用户向量，再与候选物品向量计算分数$r_a$。但固定状态可能把分散的兴趣平均掉，因此LaMR还使用<strong>锚点读取</strong>：在SCC编码空间中，同时比较候选与用户历史中心、以及与最相近历史物品的相似度。设$\bar{\mathbf z}$为归一化物品编码，$\mathbf c_u$为历史编码之和的归一化结果：</p>
+$$
+s_a=\lambda\,\operatorname{sim}(\mathbf c_u,\bar{\mathbf z}_a)
++(1-\lambda)\max_{1\le i\le J}
+\operatorname{sim}(\bar{\mathbf z}_{v_i},\bar{\mathbf z}_a),
+\qquad
+\ell_a=r_a+\alpha s_a.
+$$
+
+<p>最终分数$\ell_a$结合了指令相关的大模型判断和细粒度历史匹配，其中$\alpha$可学习。</p>
+<h3>用后续交互训练整条记忆链</h3>
+<p>记忆需要学会保留对未来选择有用的信息。LaMR从交互序列中抽取多个前缀，以各前缀之后的真实物品作为标签；有可用指令时，也加入带指令的窗口后预测。模型用同一个读取器对物品打分，通过全物品上的下一物品预测损失训练：</p>
+$$
+\mathcal L_{\mathrm{next}}
+=-\frac{1}{|\mathcal P|}
+\sum_{q\in\mathcal P}
+\log
+\frac{\exp((\hat{\mathbf x}_q^\top\bar{\mathbf x}_{y_q}+\alpha s_{q,y_q})/\tau)}
+{\sum_{a\in\mathcal V}
+\exp((\hat{\mathbf x}_q^\top\bar{\mathbf x}_{a}+\alpha s_{q,a})/\tau)}.
+$$
+
+<p>这个目标提高真实后续物品相对其他物品的分数，也让监督信号通过读取器传回中间记忆状态。</p>
+<p>大模型主体保持冻结，以LoRA等可训练参数适配任务；为控制训练开销，梯度最多沿更新链回传4个块。这样，多个历史位置都能提供监督，而不必只等待整段序列结束后的反馈。</p>
+<h2>三、实验</h2>
+<p>实验覆盖InstructRec的Books、Goodreads和Yelp三个领域。测试采用<strong>10候选排序</strong>：每次从1个正样本和9个按流行度匹配的负样本中选择；H@1表示正样本排在第一位的比例。该结果反映的是候选重排，不等同于全库召回表现。</p>
+<p><img alt="图1：Goodreads上的准确率与开销，以及单一模态的表现差异" src="https://arxiv.org/html/2612.50101v1/fig1_diagnostic.svg" /></p>
+<p>图1右侧的物品表示探测显示，两种单一信息来源存在互补性：在交互较密集的Goodreads上，协同表示优于纯文本；面对冷启动物品时，纯协同表示接近随机。融合后的SCC在三个领域的探测中均优于这两种单模态表示。</p>
+<p>端到端比较中，Goodreads完整测试集上的LaMR H@1为<strong>0.5498</strong>，同为Qwen3-8B骨干的Full-text LLM为0.2259，标题微调方法TALLRec为0.3565。在公开的1,000用户样本上，LaMR为0.5360，该样本中表现最好的文本记忆智能体ReMem为0.2230。</p>
+<p>成本比较需要区分增量更新与请求读取：在单张H20上，LaMR的Goodreads稳态成本为每请求0.017 GPU秒，包含每3次交互一次更新的摊销；首次构建历史状态约需0.21 GPU秒。64 KB只计算大模型侧记忆，系统仍需保存历史物品ID，锚点匹配计算量也会随历史长度和候选数增长。</p>
+<p><img alt="图3：Goodreads不同历史长度下的请求token数与H@1" src="https://arxiv.org/html/2612.50101v1/fig3_cost_vs_history.svg" /></p>
+<p>图3显示，增量服务时送入大模型的请求处理量约为82个位置，未随历史长度增长；在历史长度分桶中，LaMR均保持较高的H@1。论文报告，从约23到462条历史的两个长度桶，单请求读取延迟为43.0到43.3毫秒；该数字不代表外部历史匹配的复杂度与长度无关。</p>
+<p>消融实验进一步检验各部分的作用。在Goodreads的3,000用户训练子集设置下，完整模型H@1为0.5211；去掉锚点读取后降至0.4344，只监督窗口末尾时降至0.4986。另一个相同读取器对比显示，固定记忆的三领域平均H@1为0.6307，读取全部SCC编码为0.6321，说明该实验中的压缩损失较小。不过，实验仅覆盖单一骨干和三个英文领域；数千次交互的历史、全库检索，以及自由文本解释能力仍未得到验证。</p>
+<p><strong>论文标题</strong>：LaMR: Latent Memory for Long-Horizon Recommendation Agents</p>
+<p>欢迎投稿！欢迎合作！</p>
+        </article>
+        
+        
+        <div class="article-links">
+            <h3>📎 相关资源</h3>
+            <div class="links-grid">
+
+                <a href="https://arxiv.org/pdf/2612.50101.pdf" class="link-item" target="_blank">
+                    <span class="link-icon">📄</span>
+                    <span class="link-text">论文 PDF</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/gongzhonghao/2026-12-31_LaMR-Latent-Memory-for-Long-Horizon-Recommendation-Agents.md" class="link-item" target="_blank">
+                    <span class="link-icon">📝</span>
+                    <span class="link-text">公众号原文</span>
+                </a>
+
+                <a href="https://github.com/AI-PaperDaily/recommendation-system-papers/blob/main/xiaohongshu/2026-12-31_LaMR-Latent-Memory-for-Long-Horizon-Recommendation-Agents.md" class="link-item" target="_blank">
+                    <span class="link-icon">📕</span>
+                    <span class="link-text">小红书原文</span>
+                </a>
+
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
